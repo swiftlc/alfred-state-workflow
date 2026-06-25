@@ -478,25 +478,38 @@ export default function registerStates(app: Workflow): void {
             )
           );
         } else {
+          const featureMods: Record<string, any> = {
+            cmd: {
+              subtitle: `⚡ 存为快捷指令: ${featureName}`,
+              action: 'rerun',
+              payload: {
+                nextState: STATE_ALIAS_SAVE,
+                data,
+                pendingAction: feature.action,
+                aliasTitle: featureName,
+                aliasSubtitle: featureDescription,
+              },
+            },
+          };
+          if (feature.altMod) {
+            featureMods.alt = {
+              subtitle: feature.altMod.subtitle,
+              action: feature.action,
+              payload: {
+                data: { ...data, ...feature.altMod.dataOverride },
+                historyTitle: featureName,
+                historySubtitle: featureDescription,
+                recordHistory: feature.recordHistory !== false,
+              },
+            };
+          }
           readyItems.push(
             wf.createItem(` ${featureName}`, featureDescription, feature.action, {
               data,
               historyTitle: `${featureName}`,
               historySubtitle: featureDescription,
               recordHistory: feature.recordHistory !== false,
-            }, {
-              cmd: {
-                subtitle: `⚡ 存为快捷指令: ${featureName}`,
-                action: 'rerun',
-                payload: {
-                  nextState: STATE_ALIAS_SAVE,
-                  data,
-                  pendingAction: feature.action,
-                  aliasTitle: featureName,
-                  aliasSubtitle: featureDescription,
-                },
-              },
-            }, featureIconPath)
+            }, featureMods, featureIconPath)
           );
         }
       } else {
@@ -1991,7 +2004,7 @@ export default function registerStates(app: Workflow): void {
 
       if (feature.requiredInputs && feature.requiredInputs.length > 0) {
         items.push(wf.createRerunItem(
-          `⚡ ${featureName}`,
+          featureName,
           featureDescription,
           STATE_INPUT,
           { data: injectedData, pendingAction: feature.id, inputIndex: 0 },
@@ -1999,12 +2012,24 @@ export default function registerStates(app: Workflow): void {
           feature.icon?.path,
         ));
       } else {
+        const sensingMods: Record<string, any> = {};
+        if (feature.altMod) {
+          sensingMods.alt = {
+            subtitle: feature.altMod.subtitle,
+            action: feature.action,
+            payload: {
+              data: { ...injectedData, ...feature.altMod.dataOverride },
+              historyTitle: featureName,
+              historySubtitle: featureDescription,
+            },
+          };
+        }
         items.push(wf.createItem(
-          `⚡ ${featureName}`,
+          featureName,
           featureDescription,
           feature.action,
           { data: injectedData },
-          {},
+          sensingMods,
           feature.icon?.path,
         ));
       }

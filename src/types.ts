@@ -221,6 +221,15 @@ export interface Feature {
    * 忽略 requiredKeys / showAlways / condition 的常规上下文检查。
    */
   showWhen?: { queryContains: string };
+  /**
+   * Option (⌥) 键修饰行为：按住 Option 时在 Alfred 列表中显示不同字幕，
+   * 选中后以 dataOverride 中的数据覆盖 context.data 执行同一 action。
+   * 典型用途：默认测试环境，⌥ 切换到线上环境。
+   */
+  altMod?: {
+    subtitle: string;
+    dataOverride: ContextData;
+  };
 }
 
 // ─── 任务相关 ──────────────────────────────────────────────────────────────────

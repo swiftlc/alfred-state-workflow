@@ -401,54 +401,51 @@ const builtInFeatures: Feature[] = [
   },
   // ─── Trace 查询 ───────────────────────────────────────────────────────────────
   {
-    id: 'trace_query',
-    name: (data: ContextData) => {
-      const traceId = data['traceId'] as DictItem | undefined;
-      return `🔗 Trace 查询: ${traceId?.value ?? ''}`;
+    id: 'trace_raptor',
+    name: 'Raptor 跳转',
+    description: (data: ContextData) => {
+      const traceId = (data['traceId'] as DictItem | undefined)?.value ?? '';
+      return `测服 | ${traceId} | ⌥ 切换线上`;
     },
-    description: '选择环境后查看 Raptor 调用链或 AI 分析',
     requiredKeys: ['traceId'],
     showInSensing: true,
     icon: icon('search'),
-    requiredInputs: [
-      {
-        key: 'trace_env',
-        label: '环境',
-        placeholder: '请选择查询环境',
-        disableManualInput: true,
-        fetchOptions: async (): Promise<DictItem[]> => [
-          { name: '测服', value: 'test', description: '测试环境' },
-          { name: '线上', value: 'prod', description: '生产环境' },
-        ],
-      },
-      {
-        key: 'trace_action',
-        label: '操作',
-        placeholder: '请选择操作',
-        disableManualInput: true,
-        fetchOptions: async (): Promise<DictItem[]> => [
-          { name: '🔗 Raptor 跳转', value: 'raptor', description: '在 Raptor 中查看调用链' },
-          { name: '🤖 AI 分析', value: 'ai', description: '调用 AI 分析链路异常' },
-        ],
-      },
-    ],
-    action: 'trace_query_action',
+    action: 'trace_raptor_action',
+    altMod: {
+      subtitle: '⌥ 线上 Raptor 查看调用链',
+      dataOverride: { trace_env: { name: '线上', value: 'prod' } as DictItem },
+    },
     actionHandler: async (context) => {
       const traceId = (context.data['traceId'] as DictItem)?.value ?? '';
-      const env = (context.data['trace_env'] as DictItem)?.value ?? 'test';
-      const action = (context.data['trace_action'] as DictItem)?.value ?? 'raptor';
-      Logger.info(`trace_query action=${action} env=${env} traceId=${traceId}`);
+      const env     = (context.data['trace_env'] as DictItem)?.value ?? 'test';
+      const domain  = env === 'prod' ? 'raptor.mws.sankuai.com' : 'raptor.mws-test.sankuai.com';
+      // condition 值加双引号，防止负号开头的 traceId 被解析异常
+      openUrl(`https://${domain}/log/topic/view/com.sankuai.sgshopmgmt.productbiz?searchType=expert&searchGrammar=dsl&condition=${encodeURIComponent(`"${traceId}"`)}`);
+    },
+  },
+  {
+    id: 'trace_ai',
+    name: 'AI 分析',
+    description: (data: ContextData) => {
+      const traceId = (data['traceId'] as DictItem | undefined)?.value ?? '';
+      return `测服 | ${traceId} | ⌥ 切换线上`;
+    },
+    requiredKeys: ['traceId'],
+    showInSensing: true,
+    icon: icon('task'),
+    action: 'trace_ai_action',
+    altMod: {
+      subtitle: '⌥ 线上 AI 分析链路异常',
+      dataOverride: { trace_env: { name: '线上', value: 'prod' } as DictItem },
+    },
+    actionHandler: async (context) => {
+      const traceId  = (context.data['traceId'] as DictItem)?.value ?? '';
+      const env      = (context.data['trace_env'] as DictItem)?.value ?? 'test';
+      const envLabel = env === 'prod' ? '线上环境' : '测试环境';
       const fullPath = `/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:${process.env.PATH ?? ''}`;
-      if (action === 'raptor') {
-        const domain = env === 'prod' ? 'raptor.mws.sankuai.com' : 'raptor.mws-test.sankuai.com';
-        // condition 值加双引号，防止负号开头的 traceId 被解析异常
-        openUrl(`https://${domain}/log/topic/view/com.sankuai.sgshopmgmt.productbiz?searchType=expert&searchGrammar=dsl&condition=${encodeURIComponent(`"${traceId}"`)}`);
-      } else {
-        const envLabel = env === 'prod' ? '线上环境' : '测试环境';
-        const msg = `帮我查询 logcenter trace（${envLabel}）：${traceId} 分析错误日志`;
-        execSync(`autodx send --to "花椒" --text ${JSON.stringify(msg)}`, { env: { ...process.env, PATH: fullPath } });
-        sendNotification('已发送给花椒，等待 AI 分析结果', `[${envLabel}] traceId: ${traceId}`);
-      }
+      const msg      = `帮我查询 logcenter trace（${envLabel}）：${traceId} 分析错误日志`;
+      execSync(`autodx send --to "花椒" --text ${JSON.stringify(msg)}`, { env: { ...process.env, PATH: fullPath } });
+      sendNotification('已发送给花椒，等待 AI 分析结果', `[${envLabel}] traceId: ${traceId}`);
     },
   },
   // ─── Shepherd 接口查询 ─────────────────────────────────────────────────────────
