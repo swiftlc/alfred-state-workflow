@@ -1,4 +1,4 @@
-import type { DictMeta, DictItem, HistoryItem, Workspace, Alias, Task, Context, SnapshotSummary, SnapshotDetail } from '@/types'
+import type { DictMeta, DictItem, HistoryItem, Workspace, Alias, Task, Context, SnapshotSummary, SnapshotDetail, ChromeBlacklist, ChromeAnnotation, ChromeMergeRule, ChromeConfig } from '@/types'
 
 const BASE = '/api/alfred'
 
@@ -126,3 +126,26 @@ export const dismissSensing     = (source: string) =>
   sensingFetch<{ dismissed: boolean }>(`/dismiss/${source}`, 'POST')
 export const triggerSensingAI   = (id: string) =>
   sensingFetch<{ message: string }>(`/trigger-ai/${id}`, 'POST')
+
+// ─── Chrome 搜索配置 ───────────────────────────────────────────────────────
+const patch = <T>(path: string, body: unknown) => request<T>('PATCH', path, body)
+
+export const getChromeConfig = () => get<ChromeConfig>('/chrome/config')
+
+export const getChromeBlacklist   = () => get<ChromeBlacklist[]>('/chrome/blacklist')
+export const createChromeBlacklist = (b: { matchText: string; kind?: string; enabled?: boolean; note?: string | null; sortOrder?: number }) =>
+  post<{ id: string }>('/chrome/blacklist', b)
+export const updateChromeBlacklist = (id: string, p: Partial<ChromeBlacklist>) => patch<null>(`/chrome/blacklist/${id}`, p)
+export const deleteChromeBlacklist = (id: string) => del<null>(`/chrome/blacklist/${id}`)
+
+export const getChromeAnnotations   = () => get<ChromeAnnotation[]>('/chrome/annotations')
+export const createChromeAnnotation = (a: { url: string; title: string }) => post<{ id: string }>('/chrome/annotations', a)
+export const updateChromeAnnotation = (id: string, p: Partial<ChromeAnnotation>) => patch<null>(`/chrome/annotations/${id}`, p)
+export const deleteChromeAnnotation = (id: string) => del<null>(`/chrome/annotations/${id}`)
+
+export const getChromeMergeRules   = () => get<ChromeMergeRule[]>('/chrome/merge-rules')
+export const createChromeMergeRule = (r: { matchType: string; pattern: string; flags?: string; title?: string | null; enabled?: boolean; sortOrder?: number }) =>
+  post<{ id: string }>('/chrome/merge-rules', r)
+export const updateChromeMergeRule = (id: string, p: Partial<ChromeMergeRule>) => patch<null>(`/chrome/merge-rules/${id}`, p)
+export const deleteChromeMergeRule = (id: string) => del<null>(`/chrome/merge-rules/${id}`)
+export const reorderChromeMergeRules = (items: { id: string; sortOrder: number }[]) => post<null>('/chrome/merge-rules/reorder', items)

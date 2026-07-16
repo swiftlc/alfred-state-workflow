@@ -102,7 +102,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { BookOpen, History, Layers, Zap, BarChart2, Activity, Sliders, Network, Terminal, Radio, ChevronLeft, Gamepad2, Clock } from '@lucide/vue'
+import { BookOpen, History, Layers, Zap, BarChart2, Activity, Sliders, Network, Terminal, Radio, ChevronLeft, Gamepad2, Clock, Globe } from '@lucide/vue'
 import type { Component } from 'vue'
 import {
   NConfigProvider, NMessageProvider, NDialogProvider,
@@ -188,6 +188,7 @@ const navItems: NavItem[] = [
   { key: 'mafka',      label: 'Mafka',        icon: Radio     },
   { key: 'cran',       label: 'Crane 任务',   icon: Clock     },
   { key: 'playground', label: 'Playground',   icon: Gamepad2  },
+{ key: 'chrome',     label: 'Chrome 搜索',  icon: Globe     },
 ]
 
 const activeMenu = computed(() => {
@@ -204,6 +205,7 @@ const activeMenu = computed(() => {
   if (p.startsWith('/mafka'))       return 'mafka'
   if (p.startsWith('/cran'))        return 'cran'
   if (p.startsWith('/playground'))  return 'playground'
+  if (p.startsWith('/chrome'))      return 'chrome'
   return 'dicts'
 })
 

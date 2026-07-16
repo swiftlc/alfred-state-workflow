@@ -18,5 +18,6 @@ export default createRouter({
     { path: '/cran',         component: () => import('@/views/CranView.vue'),   meta: { keepAlive: true, componentName: 'CranView' } },
     { path: '/playground',  component: () => import('@/views/PlaygroundView.vue'), meta: { keepAlive: true, componentName: 'PlaygroundView' } },
     { path: '/playground/:id', component: () => import('@/views/PlaygroundEditorView.vue') },
+    { path: '/chrome',         component: () => import('@/views/ChromeSearchView.vue') },
   ],
 })

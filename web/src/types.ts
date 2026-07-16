@@ -116,3 +116,33 @@ export interface Task {
   message?: string
   completedAt?: number
 }
+
+export interface ChromeBlacklist {
+  id: string
+  matchText: string
+  kind: 'builtin' | 'user'
+  enabled: boolean
+  note?: string | null
+  sortOrder: number
+}
+export interface ChromeAnnotation {
+  id: string
+  url: string
+  title: string
+  createdAt: number
+  updatedAt: number
+}
+export interface ChromeMergeRule {
+  id: string
+  matchType: 'regex' | 'contains'
+  pattern: string
+  flags: string
+  title?: string | null
+  enabled: boolean
+  sortOrder: number
+}
+export interface ChromeConfig {
+  blacklist: ChromeBlacklist[]
+  annotations: ChromeAnnotation[]
+  mergeRules: ChromeMergeRule[]
+}
