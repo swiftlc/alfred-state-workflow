@@ -125,13 +125,6 @@ export interface ChromeBlacklist {
   note?: string | null
   sortOrder: number
 }
-export interface ChromeAnnotation {
-  id: string
-  url: string
-  title: string
-  createdAt: number
-  updatedAt: number
-}
 export interface ChromeMergeRule {
   id: string
   matchType: 'regex' | 'contains'
@@ -143,6 +136,5 @@ export interface ChromeMergeRule {
 }
 export interface ChromeConfig {
   blacklist: ChromeBlacklist[]
-  annotations: ChromeAnnotation[]
   mergeRules: ChromeMergeRule[]
 }

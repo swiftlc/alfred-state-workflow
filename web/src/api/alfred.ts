@@ -1,4 +1,4 @@
-import type { DictMeta, DictItem, HistoryItem, Workspace, Alias, Task, Context, SnapshotSummary, SnapshotDetail, ChromeBlacklist, ChromeAnnotation, ChromeMergeRule, ChromeConfig } from '@/types'
+import type { DictMeta, DictItem, HistoryItem, Workspace, Alias, Task, Context, SnapshotSummary, SnapshotDetail, ChromeBlacklist, ChromeMergeRule, ChromeConfig } from '@/types'
 
 const BASE = '/api/alfred'
 
@@ -137,11 +137,6 @@ export const createChromeBlacklist = (b: { matchText: string; kind?: string; ena
   post<{ id: string }>('/chrome/blacklist', b)
 export const updateChromeBlacklist = (id: string, p: Partial<ChromeBlacklist>) => patch<null>(`/chrome/blacklist/${id}`, p)
 export const deleteChromeBlacklist = (id: string) => del<null>(`/chrome/blacklist/${id}`)
-
-export const getChromeAnnotations   = () => get<ChromeAnnotation[]>('/chrome/annotations')
-export const createChromeAnnotation = (a: { url: string; title: string }) => post<{ id: string }>('/chrome/annotations', a)
-export const updateChromeAnnotation = (id: string, p: Partial<ChromeAnnotation>) => patch<null>(`/chrome/annotations/${id}`, p)
-export const deleteChromeAnnotation = (id: string) => del<null>(`/chrome/annotations/${id}`)
 
 export const getChromeMergeRules   = () => get<ChromeMergeRule[]>('/chrome/merge-rules')
 export const createChromeMergeRule = (r: { matchType: string; pattern: string; flags?: string; title?: string | null; enabled?: boolean; sortOrder?: number }) =>

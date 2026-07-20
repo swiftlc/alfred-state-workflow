@@ -1,5 +1,5 @@
 <template>
-  <span ref="rootRef" style="display:inline-block;line-height:1.5;width:100%">
+  <span ref="rootRef" style="display:block;line-height:1.5;width:100%">
     <span
       v-if="!editing"
       class="ied-display"
@@ -98,9 +98,16 @@ onBeforeUnmount(() => {
 <style scoped>
 .ied-display {
   cursor: pointer;
-  display: inline-block;
+  display: block;
+  width: 100%;
   min-width: 1em;
   line-height: 1.5;
+  height: 1.5em;
+  border-bottom: 1.5px solid transparent;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 0;
   margin: 0;
 }
