@@ -1,7 +1,7 @@
 <template>
   <div class="h-full">
     <h1 class="text-lg font-semibold text-slate-800 mb-5 tracking-tight">Chrome 搜索配置</h1>
-    <n-tabs type="line" animated>
+    <n-tabs v-model:value="activeTab" type="line" animated @update:value="onTabChange">
       <n-tab-pane name="blacklist" tab="黑名单">
         <div class="flex gap-2 mb-3">
           <n-input v-model:value="blInput" placeholder="匹配串（url 或 title 含即命中）" size="small" />
@@ -11,10 +11,10 @@
       </n-tab-pane>
       <n-tab-pane name="mergeRules" tab="归并规则">
         <div class="mb-3 flex justify-between items-center">
-          <span class="text-xs text-slate-400">first-match-wins，按序生效；正则用 m[1]??m[0] 作 key</span>
+          <span class="text-xs text-slate-400">first-match-wins，按序生效；正则用 m[1]??m[0] 作 key。拖动 <span class="text-slate-500 font-medium">⠿</span> 调整优先级</span>
           <n-button size="small" type="primary" @click="openMergeForm(null)">新建规则</n-button>
         </div>
-        <n-data-table :columns="mrCols" :data="mergeRules" :loading="loading" :bordered="false" :max-height="tableMaxHeight" size="small" />
+        <n-data-table ref="mrTableRef" :columns="mrCols" :data="mergeRules" :loading="loading" :bordered="false" :max-height="tableMaxHeight" :row-key="rowKey" size="small" />
       </n-tab-pane>
     </n-tabs>
 
@@ -43,16 +43,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, h, onMounted } from 'vue'
-import { Trash2 } from '@lucide/vue'
+import { ref, h, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
+import { Trash2, GripVertical } from '@lucide/vue'
 import { NTabs, NTabPane, NDataTable, NInput, NButton, NModal, NForm, NFormItem, NSelect, NSwitch, NTag, NTooltip, useMessage, useDialog } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
+import Sortable from 'sortablejs'
 import MonacoEditor from '@/components/MonacoEditor.vue'
 import InlineEdit from '@/components/InlineEdit.vue'
 import {
   getChromeConfig,
   createChromeBlacklist, updateChromeBlacklist, deleteChromeBlacklist,
-  createChromeMergeRule, updateChromeMergeRule, deleteChromeMergeRule,
+  createChromeMergeRule, updateChromeMergeRule, deleteChromeMergeRule, reorderChromeMergeRules,
 } from '@/api/alfred'
 import type { ChromeBlacklist, ChromeMergeRule } from '@/types'
 
@@ -64,6 +65,13 @@ const tableMaxHeight = 'calc(100vh - 240px)'
 const blacklist = ref<ChromeBlacklist[]>([])
 const mergeRules = ref<ChromeMergeRule[]>([])
 const blInput = ref('')
+
+// 记录内部 tab 切换 index，刷新页面保留
+const TAB_KEY = 'chrome_search_active_tab'
+const activeTab = ref(localStorage.getItem(TAB_KEY) || 'blacklist')
+function onTabChange(v: string) {
+  localStorage.setItem(TAB_KEY, v)
+}
 
 async function load() {
   loading.value = true
@@ -133,6 +141,15 @@ async function saveMergeForm() {
   }
 }
 
+// 拖拽手柄单元格
+const rowKey = (row: any) => row.id
+function renderHandle() {
+  return h(GripVertical, {
+    size: 14,
+    class: 'chrome-drag-handle',
+  })
+}
+
 const blCols: DataTableColumns<ChromeBlacklist> = [
   { title: '匹配串', key: 'matchText', render: (r) => h(InlineEdit, { value: r.matchText, displayStyle: 'font-family:monospace;font-size:12px', onConfirm: async (v: string) => { await updateChromeBlacklist(r.id, { matchText: v }); message.success('已更新'); await load() } }) },
   { title: '来源', key: 'kind', width: 70, render: (r) => h('span', { style: r.kind === 'builtin' ? 'color:#9ca3af;font-size:12px' : 'color:#4f46e5;font-size:12px' }, r.kind) },
@@ -140,6 +157,7 @@ const blCols: DataTableColumns<ChromeBlacklist> = [
   { title: '', key: 'del', width: 44, render: (r) => h('span', { class: 'del-btn', style: 'cursor:pointer;color:#d1d5db', onClick: () => del('blacklist', r) }, [h(Trash2, { size: 14 })]) },
 ]
 const mrCols: DataTableColumns<ChromeMergeRule> = [
+  { title: '', key: 'sort', width: 36, align: 'center', render: () => renderHandle() },
   { title: '类型', key: 'matchType', width: 90, render: (r) => h(NTag, { size: 'small', type: r.matchType === 'regex' ? 'info' : 'warning', bordered: false, round: true }, () => r.matchType) },
   { title: 'pattern', key: 'pattern', render: (r) => h('span', { style: 'font-family:monospace;font-size:12px;color:#4f46e5;cursor:pointer', onClick: () => openMergeForm(r), title: '点击编辑' }, r.pattern) },
   { title: 'title', key: 'title', width: 200, render: (r) => renderTitleCell(r.title) },
@@ -147,9 +165,111 @@ const mrCols: DataTableColumns<ChromeMergeRule> = [
   { title: '', key: 'del', width: 44, render: (r) => h('span', { class: 'del-btn', style: 'cursor:pointer;color:#d1d5db', onClick: () => del('mergeRule', r) }, [h(Trash2, { size: 14 })]) },
 ]
 
-onMounted(load)
+// ─── 拖拽排序（仅归并规则，黑名单命中即返回无顺序） ───────────────────────────
+const mrTableRef = ref<any>(null)
+let mrSortable: Sortable | null = null
+
+function tbodyOf(ref_: any): HTMLElement | null {
+  const el = ref_?.$el as HTMLElement | undefined
+  return el ? el.querySelector('tbody') : null
+}
+
+function applyReorder<T extends { id: string }>(list: T[], oldIndex: number, newIndex: number): T[] | null {
+  if (oldIndex === newIndex || oldIndex < 0 || newIndex < 0) return null
+  const next = list.slice()
+  const [moved] = next.splice(oldIndex, 1)
+  next.splice(newIndex, 0, moved)
+  return next
+}
+
+function initSortable(
+  ref_: any,
+  reorderFn: (items: { id: string; sortOrder: number }[]) => Promise<null>,
+) {
+  const tbody = tbodyOf(ref_)
+  if (!tbody) return
+  mrSortable = Sortable.create(tbody, {
+    handle: '.chrome-drag-handle',
+    animation: 180,
+    forceFallback: true,
+    ghostClass: 'chrome-drag-ghost',
+    chosenClass: 'chrome-drag-chosen',
+    fallbackClass: 'chrome-drag-fallback',
+    scroll: true,
+    scrollSensitivity: 80,
+    scrollSpeed: 10,
+    onEnd: async (evt: Sortable.SortableEvent) => {
+      const { oldIndex, newIndex, item, from } = evt
+      if (oldIndex == null || newIndex == null || oldIndex === newIndex) return
+      // 撤销 Sortable 对 DOM 的移动，交还给 Vue 按数据渲染，避免手动 DOM 与响应式渲染失同步
+      if (item && from) {
+        from.removeChild(item)
+        const ref = from.children[oldIndex]
+        if (ref) from.insertBefore(item, ref)
+        else from.appendChild(item)
+      }
+      const reordered = applyReorder(mergeRules.value, oldIndex, newIndex)
+      if (!reordered) return
+      // 乐观更新：Vue 据新顺序自行移动行
+      mergeRules.value = reordered
+      try {
+        await reorderFn(reordered.map((r, i) => ({ id: r.id, sortOrder: i })))
+      } catch (e: any) {
+        message.error('排序保存失败：' + (e?.message || ''))
+        await load()
+      }
+    },
+  })
+}
+
+async function refreshSortable() {
+  await nextTick()
+  mrSortable?.destroy(); mrSortable = null
+  if (tbodyOf(mrTableRef.value)) initSortable(mrTableRef.value, reorderChromeMergeRules)
+}
+
+// 行数变化时（增删）重建 Sortable，确保 index 对齐
+watch(() => mergeRules.value.length, () => { refreshSortable() })
+// 切换 tab 后归并规则表格才挂进 DOM，需补一次初始化
+watch(activeTab, () => { refreshSortable() })
+
+onMounted(async () => {
+  await load()
+  await refreshSortable()
+})
+
+onBeforeUnmount(() => {
+  mrSortable?.destroy()
+})
 </script>
 
 <style scoped>
 :deep(.del-btn:hover) { color: #ef4444 !important; }
+
+/* 拖拽手柄：默认淡，悬停/按下加深，按下变抓取光标 */
+:deep(.chrome-drag-handle) {
+  color: #cbd5e1;
+  cursor: grab;
+  transition: color .15s ease;
+  display: inline-flex;
+}
+:deep(.chrome-drag-handle:hover) { color: #64748b; }
+:deep(.chrome-drag-handle:active) { cursor: grabbing; }
+
+/* 被拖动的源行：半透明 */
+:deep(.chrome-drag-ghost) {
+  opacity: .35 !important;
+  background: #f1f5f9 !important;
+}
+/* 选中态：淡蓝高亮边框 */
+:deep(.chrome-drag-chosen td) {
+  background: #eef2ff !important;
+}
+/* fallback 拖动幽灵：带阴影的浮动卡片 */
+:deep(.chrome-drag-fallback) {
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .14);
+  background: #fff !important;
+  border-radius: 6px;
+  opacity: .96;
+}
 </style>
