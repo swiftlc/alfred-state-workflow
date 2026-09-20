@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 export default createRouter({
-  history: createWebHistory(),
+  history: createWebHistory('/console/'),
   routes: [
     { path: '/',             redirect: '/dicts' },
     { path: '/dicts',        component: () => import('@/views/DictsView.vue') },
