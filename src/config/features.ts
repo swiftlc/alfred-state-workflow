@@ -5,12 +5,11 @@ import Logger from '../core/Logger';
 import CacheManager from '../core/CacheManager';
 import {copyToClipboard, openUrl, sendNotification, encodeContext} from '../core/utils';
 import {icon} from '../core/icons';
-import {PROXY_BASE_URL, DEFAULT_STATE, FIELD_CURRENT_DICT, FIELD_CURRENT_SELECTED, STATE_KAFKA_OPS, STATE_KAFKA_CONSUMERS, STATE_KAFKA_MESSAGES, FIELD_MSG_CACHE_KEY, FIELD_MSG_DATETIME, FIELD_MSG_SWIMLANE, FIELD_MSG_BASE_TOPIC_ID, FIELD_LOGIN_ENV_KEY, FIELD_TOPIC_ID, LOGIN_ENV_CONFIGS, OCTO_BASE_URL, MAFKA_HEADERS, JUMPER_BASE_URL, CARGO_DEV_BASE_URL, OCTO_INVOKE_URL, TENANT_EMPOWER_APPKEY, TASK_LOGIN, TASK_LOGIN_ENV, STATE_SHEPHERD_RESULT, STATE_SHEPHERD_SEARCH, STATE_LION_CONFIG, TASK_SONIC_DEPLOY, FIELD_SONIC_MACHINE, FIELD_SONIC_PROJECT_ROOT, FIELD_SONIC_MODULE} from './constants';
+import {PROXY_BASE_URL, DEFAULT_STATE, FIELD_CURRENT_DICT, FIELD_CURRENT_SELECTED, FIELD_LOGIN_ENV_KEY, LOGIN_ENV_CONFIGS, OCTO_BASE_URL, JUMPER_BASE_URL, CARGO_DEV_BASE_URL, OCTO_INVOKE_URL, TENANT_EMPOWER_APPKEY, TASK_LOGIN, TASK_LOGIN_ENV, STATE_SHEPHERD_RESULT, STATE_SHEPHERD_SEARCH, STATE_LION_CONFIG, TASK_SONIC_DEPLOY, FIELD_SONIC_MACHINE, FIELD_SONIC_PROJECT_ROOT, FIELD_SONIC_MODULE} from './constants';
 import SonicConfigManager from '../core/SonicConfigManager';
 import {createPersistentQueryHandler} from '../core/persistentQuery';
 import {resolveQueryDatetime} from '../core/timeUtils';
 import dictService, {DictService} from '../services/dictService';
-import {resolveEnvTopicId, MAFKA_BASE_URL} from '../services/mafkaService';
 import type {ContextData, DictItem, Feature} from '../types';
 
 export {PROXY_BASE_URL};
@@ -520,155 +519,6 @@ const builtInFeatures: Feature[] = [
       resultState: STATE_LION_CONFIG,
     }),
   },
-  // ─── Kafka 功能入口（二级菜单） ────────────────────────────────────────────────
-  {
-    id: 'kafka_menu',
-    name: (data: ContextData) => {
-      const topic = data['kafka_topic'] as DictItem | undefined;
-      const topicLabel = topic ? (topic.description ? `${topic.description}` : topic.name) : '';
-      return `mafka 操作${topicLabel ? `: ${topicLabel}` : ''}`;
-    },
-    description: (data: ContextData) => {
-      const topic = data['kafka_topic'] as DictItem | undefined;
-      return topic ? `查看消费者组 / 消息检索 / 发送消息 | Topic: ${topic.name}` : '请先选择 kafka_topic';
-    },
-    requiredKeys: ['kafka_topic'],
-    icon: icon('workflow'),
-    action: 'kafka_menu_action',
-    targetState: STATE_KAFKA_OPS,
-  },
-  // ─── Kafka 子操作（仅在 kafka_ops 状态中展示，主菜单隐藏） ─────────────────────
-  {
-    id: 'kafka_consumer_groups',
-    name: '查看消费者组',
-    description: '查看当前 Kafka Topic 下的所有消费者组',
-    requiredKeys: ['kafka_topic'],
-    icon: icon('task'),
-    action: 'kafka_consumer_groups_action',
-    menuGroup: STATE_KAFKA_OPS,
-    condition: () => false,
-    targetState: STATE_KAFKA_CONSUMERS,
-  },
-  {
-    id: 'kafka_query_messages',
-    name: '消息检索',
-    description: '按时间检索消息，支持相对时间（2h、30m、1d2h）和绝对时间，可按泳道过滤',
-    requiredKeys: ['kafka_topic'],
-    icon: icon('search'),
-    action: 'kafka_query_messages_action',
-    menuGroup: STATE_KAFKA_OPS,
-    condition: () => false,
-    requiredInputs: [
-      {
-        key: 'msg_datetime',
-        label: '查询时间',
-        placeholder: '如: 2h、30m、1d、22:00、2026-04-14 17:00:00，留空=当前时间',
-        previewValue: (input: string) => resolveQueryDatetime(input || undefined),
-      },
-      {
-        key: 'swimlane_filter',
-        label: '泳道过滤',
-        placeholder: '输入泳道code，或从列表选择，留空=不过滤',
-        fetchOptions: buildSwimlaneOptions('不过滤（全部消息）', '返回所有泳道的消息', (code) => `仅展示 tag 包含 ${code} 的消息`),
-      },
-    ],
-    actionHandler: async (context, wf) => {
-      const topic = context.data['kafka_topic'] as DictItem;
-      const topicId = (topic as unknown as Record<string, string>)[FIELD_TOPIC_ID] ?? '';
-      const datetimeInput = context.data['msg_datetime'] as DictItem | undefined;
-      const swimlaneFilter = context.data['swimlane_filter'] as DictItem | undefined;
-
-      const datetime = resolveQueryDatetime(datetimeInput?.value || undefined);
-
-      const swimlaneCode = swimlaneFilter?.value ?? '';
-
-      // cacheKey 含 topicId + 时间 + 泳道，不同参数各自独立
-      const cacheKey = `kafka_messages:${topicId}:${datetime}:${swimlaneCode}`;
-      await CacheManager.clear(cacheKey);
-
-      wf.triggerAlfred(encodeContext({
-        state: STATE_KAFKA_MESSAGES,
-        data: context.data,
-        [FIELD_MSG_CACHE_KEY]: cacheKey,
-        [FIELD_MSG_DATETIME]: datetime,
-        [FIELD_MSG_SWIMLANE]: swimlaneCode,
-        [FIELD_MSG_BASE_TOPIC_ID]: topicId,
-      }));
-    },
-  },
-  {
-    id: 'kafka_send_message',
-    name: '发送消息',
-    description: '向 Kafka Topic 发送测试消息，支持指定泳道',
-    requiredKeys: ['kafka_topic'],
-    icon: icon('login'),
-    action: 'kafka_send_message_action',
-    menuGroup: STATE_KAFKA_OPS,
-    condition: () => false,
-    requiredInputs: [
-      {
-        key: 'message_body',
-        label: '消息体',
-        placeholder: '请输入 JSON 消息体，如 {"taskId":123}',
-      },
-      {
-        key: 'send_swimlane',
-        label: '发送泳道',
-        placeholder: '输入泳道code，或从列表选择，留空=不指定泳道',
-        fetchOptions: buildSwimlaneOptions('不指定泳道', '发送到默认泳道', (code) => `发送到泳道 ${code}`),
-      },
-    ],
-    actionHandler: async (context) => {
-      const topic = context.data['kafka_topic'] as DictItem;
-      const appkey = context.data['appkey'] as DictItem | undefined;
-      const messageBodyInput = context.data['message_body'] as DictItem | undefined;
-      const sendSwimlane = context.data['send_swimlane'] as DictItem | undefined;
-
-      const baseTopicId = (topic as unknown as Record<string, string>)[FIELD_TOPIC_ID] ?? '0';
-      const appkeyValue = appkey?.value ?? appkey?.name ?? '';
-      const messageBody = messageBodyInput?.value ?? messageBodyInput?.name ?? '{}';
-      const swimlaneCode = sendSwimlane?.value ?? '';
-
-      try {
-        const envTopicId = Number(await resolveEnvTopicId(baseTopicId));
-        const content = JSON.stringify({
-          topicId: envTopicId,
-          messages: messageBody,
-          swimlane: swimlaneCode,
-        });
-
-        const destUrl = `${MAFKA_BASE_URL}/mafka/restful/audit/apply`;
-        Logger.info('发送消息请求', { baseTopicId, envTopicId, appkeyValue, content, destUrl });
-        const response = await http.proxy<MafkaSendResponse>('POST', destUrl, {
-          data: {
-            objectType: 'TOPIC',
-            auditType: 'SEND_MESSAGE',
-            content,
-            taskName: `${topic.description ?? topic.name}_test`,
-            topicId: envTopicId,
-            appkey: appkeyValue,
-          },
-          headers: { ...MAFKA_HEADERS, 'Content-Type': 'application/json' },
-        });
-        Logger.info('发送消息响应', response as object);
-
-        if (response?.code === 0 && response.data?.applicantStatus === 'PASS') {
-          sendNotification(
-            `消息已发送${swimlaneCode ? ` → 泳道: ${swimlaneCode}` : ''}`,
-            `发送成功: ${topic.description ?? topic.name}`
-          );
-        } else {
-          sendNotification(
-            `发送失败: ${response?.msg ?? '未知错误'}`,
-            '发送消息'
-          );
-        }
-      } catch (err) {
-        sendNotification(`发送失败: ${(err as Error).message}`, '发送消息');
-      }
-    },
-  },
-
   // ─── Sonic 热部署（全自动：无表单、无项目目录选择）───────────────────────────
   //
   // 逻辑全部封装在 proxy-server /api/deploy/quick：
@@ -742,17 +592,6 @@ interface PoiInfo {
 interface PoiResponse {
   status?: { code: number };
   poiList?: PoiInfo[];
-}
-
-// ─── mafka 相关类型 ────────────────────────────────────────────────────────────
-
-interface MafkaSendResponse {
-  code: number;
-  msg: string;
-  data: {
-    auditType: string;
-    applicantStatus: string;
-  };
 }
 
 // 合并内置功能和插件功能

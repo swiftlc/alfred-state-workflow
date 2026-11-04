@@ -41,7 +41,7 @@
              @positive-click="submitAddCategory">
       <n-form style="margin-top: 12px">
         <n-form-item label="Key *">
-          <n-input v-model:value="addCategory.key" placeholder="小写字母开头，仅字母/数字/下划线，如 kafka_topic" />
+          <n-input v-model:value="addCategory.key" placeholder="小写字母开头，仅字母/数字/下划线，如 biz_domain" />
         </n-form-item>
         <n-form-item label="显示名">
           <n-input v-model:value="addCategory.name" placeholder="如 Kafka Topic（默认同 Key）" />

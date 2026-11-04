@@ -18,9 +18,6 @@ import {
   STATE_ALIAS_MANAGE,
   STATE_ALIAS_SAVE,
   STATE_ALIAS_RENAME,
-  STATE_KAFKA_OPS,
-  STATE_KAFKA_CONSUMERS,
-  STATE_KAFKA_MESSAGES,
   STATE_LOGIN_ENV_SELECT,
   STATE_SENSING_PROGRESS,
   STATE_CONTEXT_VIEW,
@@ -41,22 +38,12 @@ import {
   FIELD_PREFETCH_FEATURE_ID,
   FIELD_PREFETCH_INPUT_INDEX,
   FIELD_PREFETCH_DICT_KEY,
-  FIELD_MSG_CACHE_KEY,
-  FIELD_MSG_DATETIME,
-  FIELD_MSG_SWIMLANE,
-  FIELD_MSG_BASE_TOPIC_ID,
-  FIELD_CONSUMER_TOPIC_ID,
-  FIELD_CONSUMER_CACHE_KEY,
-  FIELD_TOPIC_ID,
   FIELD_LOGIN_ENV_KEY,
   TASK_PREFETCH_DICT,
   TASK_PREFETCH_OPTIONS,
-  TASK_PREFETCH_MESSAGES,
-  TASK_PREFETCH_CONSUMERS,
   FIELD_RELOAD_CACHE_KEY,
   FIELD_RELOAD_LOADING_KEY,
 } from '../config/constants';
-import {type MafkaMsgItem} from '../services/mafkaService';
 import DictPinManager from '../core/DictPinManager';
 import DictRecentManager from '../core/DictRecentManager';
 import TaskManager from '../core/TaskManager';
@@ -1626,203 +1613,6 @@ export default function registerStates(app: Workflow): void {
     }
 
     items.push(wf.createRerunItem('🔙 返回', '返回快捷指令列表', STATE_ALIAS_MANAGE, { data }, {}, Icons.alias));
-    return items;
-  });
-
-  // ─── kafka_ops：mafka 二级操作菜单 ───────────────────────────────────────────
-
-  app.onState(STATE_KAFKA_OPS, async (context, wf) => {
-    const data = context.data ?? {};
-    const query = context.query ?? '';
-    const topic = data['kafka_topic'] as DictItem | undefined;
-    const items: AlfredItem[] = [];
-
-    // 展示当前 topic 信息
-    const topicLabel = buildTopicLabel(topic);
-
-    // 从 features 中收集属于本菜单组的子操作（通过 menuGroup 声明）
-    for (const feature of features.filter((f) => f.menuGroup === STATE_KAFKA_OPS)) {
-      const featureName = typeof feature.name === 'function' ? feature.name(data) : feature.name;
-      const featureDescription = typeof feature.description === 'function' ? feature.description(data) : feature.description;
-      const featureIconPath = feature.icon?.path;
-
-      if (!matchQuery(query, featureName, featureDescription)) continue;
-
-      if (feature.requiredInputs && feature.requiredInputs.length > 0) {
-        items.push(
-          wf.createRerunItem(featureName, featureDescription, STATE_INPUT, {
-            data,
-            pendingAction: feature.id,
-            inputIndex: 0,
-          }, {}, featureIconPath)
-        );
-      } else {
-        items.push(
-          wf.createItem(featureName, featureDescription, feature.action, {
-            data,
-            historyTitle: featureName,
-            historySubtitle: featureDescription,
-            recordHistory: feature.recordHistory !== false,
-          }, {}, featureIconPath)
-        );
-      }
-    }
-
-    items.push(wf.createRerunItem('🔙 返回', `当前 Topic: ${topicLabel}`, DEFAULT_STATE, { data }, {}, Icons.workflow));
-    return items;
-  });
-
-  // ─── kafka_consumers：消费者组列表（非阻塞加载） ─────────────────────────────
-
-  app.onState(STATE_KAFKA_CONSUMERS, async (context, wf) => {
-    const data = context.data ?? {};
-    const query = context.query ?? '';
-    const topic = data['kafka_topic'] as DictItem | undefined;
-    const appkey = data['appkey'] as DictItem | undefined;
-    const items: AlfredItem[] = [];
-
-    const topicId = topic ? (topic as unknown as Record<string, string>)[FIELD_TOPIC_ID] ?? '' : '';
-    const topicLabel = buildTopicLabel(topic);
-
-    if (!topicId) {
-      items.push({ title: '⚠️ 未选择 Topic', subtitle: '请先选择 kafka_topic', valid: false });
-      items.push(wf.createRerunItem('🔙 返回', '', STATE_KAFKA_OPS, { data }, {}, Icons.workflow));
-      return items;
-    }
-
-    // 非阻塞加载：优先读缓存，缓存未命中时启动后台预加载
-    const cacheKey = `kafka_consumers:${topicId}`;
-    type ConsumerGroup = { id: number; name: string; appkey: string; remark: string | null; status: number; environment: string; topicName: string };
-    const cached = await CacheManager.get<ConsumerGroup[]>(cacheKey);
-
-    if (cached === null) {
-      await spawnIfNotLoading(cacheKey, () => {
-        wf.spawnWorker(TASK_PREFETCH_CONSUMERS, {
-          ...context,
-          [FIELD_CONSUMER_TOPIC_ID]: topicId,
-          [FIELD_CONSUMER_CACHE_KEY]: cacheKey,
-        });
-      });
-      return makeLoadingOutput('正在加载消费者组...', topicLabel);
-    }
-
-    const groups = cached;
-
-    // 构造 topic 基础信息（合并到每条 JSON 中）
-    const topicInfo = {
-      topicId,
-      topicName: topic?.description ?? topic?.name ?? '',   // description 存的是 topic 技术名
-      topicRemark: topic?.name ?? '',                        // name 存的是 remark
-      appkey: appkey?.value ?? appkey?.name ?? '',
-    };
-
-    if (groups.length === 0) {
-      items.push({ title: '暂无消费者组', subtitle: topicLabel, valid: false });
-    } else {
-      // 复制全部按钮
-      const allPayload = {
-        topic: topicInfo,
-        consumers: groups.map((g) => ({ name: g.name, appkey: g.appkey, remark: g.remark, environment: g.environment })),
-      };
-      if (matchQuery(query, '复制全部', `共 ${groups.length} 个消费者组`)) {
-        items.push(
-          wf.createItem(
-            `复制全部（${groups.length} 个）`,
-            `含 topic 信息，复制为 JSON`,
-            'copy_value',
-            { copyValue: JSON.stringify(allPayload, null, 2), copyName: `${topicLabel} 全部消费者组` }
-          )
-        );
-      }
-
-      // 每个消费者组一个 item
-      for (const g of groups) {
-        const title = g.name;
-        const subtitle = `${g.appkey}  [${g.environment}]${g.remark ? `  ${g.remark}` : ''}`;
-        if (!matchQuery(query, title, subtitle, g.appkey, g.remark ?? '')) continue;
-
-        const singlePayload = {
-          topic: topicInfo,
-          consumer: { name: g.name, appkey: g.appkey, remark: g.remark, environment: g.environment },
-        };
-        items.push(
-          wf.createItem(title, subtitle, 'copy_value', {
-            copyValue: JSON.stringify(singlePayload, null, 2),
-            copyName: g.name,
-          })
-        );
-      }
-    }
-
-    items.push(wf.createRerunItem('🔙 返回', topicLabel, STATE_KAFKA_OPS, { data }, {}, Icons.workflow));
-    return items;
-  });
-
-  // ─── kafka_messages：消息列表（非阻塞加载，本地搜索） ────────────────────────
-
-  app.onState(STATE_KAFKA_MESSAGES, async (context, wf) => {
-    const data = context.data ?? {};
-    const query = context.query ?? '';
-    const topic = data['kafka_topic'] as DictItem | undefined;
-    const cacheKey = context[FIELD_MSG_CACHE_KEY] as string | undefined;
-    const datetime = context[FIELD_MSG_DATETIME] as string | undefined;
-    const swimlaneCode = (context[FIELD_MSG_SWIMLANE] as string | undefined) ?? '';
-    const baseTopicId = context[FIELD_MSG_BASE_TOPIC_ID] as string | undefined;
-
-    const topicLabel = buildTopicLabel(topic);
-
-    if (!cacheKey || !baseTopicId) {
-      return [
-        { title: '⚠️ 参数缺失', subtitle: '请重新执行消息检索', valid: false } as AlfredItem,
-        wf.createRerunItem('🔙 返回', '', STATE_KAFKA_OPS, { data }, {}, Icons.workflow),
-      ];
-    }
-
-    const cached = await CacheManager.get<MafkaMsgItem[]>(cacheKey);
-
-    // 缓存未命中：用 loading 标记防止 rerun 轮询期间重复 spawn
-    if (cached === null) {
-      await spawnIfNotLoading(cacheKey, () => {
-        wf.spawnWorker(TASK_PREFETCH_MESSAGES, {
-          ...context,
-          [FIELD_MSG_BASE_TOPIC_ID]: baseTopicId,
-          [FIELD_MSG_DATETIME]: datetime ?? '',
-          [FIELD_MSG_SWIMLANE]: swimlaneCode,
-          [FIELD_MSG_CACHE_KEY]: cacheKey,
-        });
-      });
-      return makeLoadingOutput('正在检索消息...', `${topicLabel}  ${datetime ?? ''}${swimlaneCode ? `  泳道: ${swimlaneCode}` : ''}`);
-    }
-
-    const subtitleHeader = `${topicLabel}  @${datetime ?? ''}${swimlaneCode ? `  泳道: ${swimlaneCode}` : ''}`;
-    const items: AlfredItem[] = [];
-
-    if (cached.length === 0) {
-      items.push({ title: '暂无消息', subtitle: subtitleHeader, valid: false });
-    } else {
-      // 拼音+fuzzy 过滤，匹配 content / tag / timestamp / msgId
-      const filtered = query
-        ? cached.filter((m) => matchQuery(query, m.content, m.tag ?? '', m.timestamp, m.msgId))
-        : cached;
-
-      for (const m of filtered) {
-        const title = m.content.length > 80 ? `${m.content.slice(0, 80)}…` : m.content;
-        const subtitle = `${m.timestamp}  tag:${m.tag ?? '-'}`;
-        const payload = { msgId: m.msgId, content: m.content, tag: m.tag, timestamp: m.timestamp };
-        items.push(
-          wf.createItem(title, subtitle, 'copy_value', {
-            copyValue: JSON.stringify(payload, null, 2),
-            copyName: `msgId:${m.msgId}`,
-          })
-        );
-      }
-
-      if (filtered.length === 0) {
-        items.push({ title: `无匹配消息 "${query}"`, subtitle: subtitleHeader, valid: false });
-      }
-    }
-
-    items.push(wf.createRerunItem('🔙 返回', subtitleHeader, STATE_KAFKA_OPS, { data }, {}, Icons.workflow));
     return items;
   });
 

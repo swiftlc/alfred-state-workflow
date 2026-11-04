@@ -17,28 +17,8 @@ import CacheManager from '../core/CacheManager';
 import {http} from '../core/HttpClient';
 import type {DictCategory, DictItem, ContextData} from '../types';
 import {PROXY_BASE_URL} from '../config/features';
-import {FIELD_TOPIC_ID, MAFKA_BASE_URL, MAFKA_HEADERS} from '../config/constants';
 
 const DEFAULT_CACHE_TTL = 0; // 永不过期，用户主动刷新
-
-// ─── mafka 接口类型 ────────────────────────────────────────────────────────────
-
-interface MafkaTopic {
-  id: number;
-  name: string;
-  appkey: string;
-  remark: string | null;
-  status: number;
-}
-
-interface MafkaTopicListResponse {
-  code: number;
-  msg: string;
-  data: {
-    total: number;
-    list: MafkaTopic[];
-  };
-}
 
 // ─── 字典定义 ────────────────────────────────────────────────────────────────────
 
@@ -71,40 +51,6 @@ const DICTS: DictCategory[] = [
     key: 'appkey',
     name: 'appkey',
     copyValue: 'value',
-  },
-  {
-    key: 'kafka_topic',
-    name: 'mafka',
-    readonly: true,
-    allowDescriptionEdit: false,
-    getCacheKey: (contextData?: ContextData) => {
-      const appkey = contextData?.['appkey'] as DictItem | undefined;
-      const appkeyValue = appkey?.value ?? appkey?.name ?? '';
-      return appkeyValue ? `dict_items_kafka_topic:${appkeyValue}` : 'dict_items_kafka_topic:__all__';
-    },
-    fetchItems: async (contextData?: ContextData) => {
-      const appkey = contextData?.['appkey'] as DictItem | undefined;
-      const appkeyValue = appkey?.value ?? appkey?.name ?? '';
-      // 有 appkey：按 appkey 过滤（type=2）；无 appkey：查询全部（type=3）
-      const destUrl = appkeyValue
-        ? `${MAFKA_BASE_URL}/mafka/restful/topic/list?pageNum=1&limit=1000&type=2&content=${encodeURIComponent(appkeyValue)}&auth=2`
-        : `${MAFKA_BASE_URL}/mafka/restful/topic/list?pageNum=1&limit=1000&type=3&content=&auth=2`;
-      const response = await http.proxy<MafkaTopicListResponse>('GET', destUrl, {
-        headers: MAFKA_HEADERS,
-      });
-      if (response?.code === 0 && Array.isArray(response.data?.list)) {
-        return response.data.list
-          .filter((t) => t.status === 1)
-          .map((t) => ({
-            name: t.remark ? t.remark : t.name,
-            value: t.name,
-            description: t.name,
-            [FIELD_TOPIC_ID]: String(t.id),
-          }));
-      }
-      return [];
-    },
-    fallbackItems: [],
   },
 ];
 

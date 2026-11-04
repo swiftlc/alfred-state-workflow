@@ -12,7 +12,6 @@ import AliasManager from '../core/AliasManager';
 import Logger from '../core/Logger';
 import dictService, {DictService} from '../services/dictService';
 import {dismissSnapshot} from '../services/sensingService';
-import {resolveEnvTopicId, MAFKA_BASE_URL, type MafkaMsgItem} from '../services/mafkaService';
 import {
   PROXY_BASE_URL,
   DEFAULT_STATE,
@@ -26,20 +25,11 @@ import {
   FIELD_PREFETCH_DICT_KEY,
   FIELD_PREFETCH_FEATURE_ID,
   FIELD_PREFETCH_INPUT_INDEX,
-  FIELD_MSG_CACHE_KEY,
-  FIELD_MSG_DATETIME,
-  FIELD_MSG_SWIMLANE,
-  FIELD_MSG_BASE_TOPIC_ID,
-  FIELD_CONSUMER_TOPIC_ID,
-  FIELD_CONSUMER_CACHE_KEY,
   FIELD_LOGIN_ENV_KEY,
   LOGIN_ENV_CONFIGS,
-  MAFKA_HEADERS,
   LOGIN_TASK_API_URL,
   TASK_PREFETCH_DICT,
   TASK_PREFETCH_OPTIONS,
-  TASK_PREFETCH_MESSAGES,
-  TASK_PREFETCH_CONSUMERS,
   TASK_LOGIN,
   TASK_LOGIN_ENV,
   FIELD_QUERY_CACHE_KEY,
@@ -113,68 +103,6 @@ export default function registerActions(app: Workflow): void {
     delete cleanContext[FIELD_RELOAD_LOADING_KEY];
     delete cleanContext.action;
     wf.triggerAlfred(encodeContext(cleanContext));
-  });
-
-  // 后台任务：查询 kafka 消息列表并写入缓存
-  app.onTask(TASK_PREFETCH_MESSAGES, async (task, context) => {
-    const baseTopicId = context[FIELD_MSG_BASE_TOPIC_ID] as string | undefined;
-    const datetime = context[FIELD_MSG_DATETIME] as string | undefined;
-    const swimlaneCode = (context[FIELD_MSG_SWIMLANE] as string | undefined) ?? '';
-    const cacheKey = context[FIELD_MSG_CACHE_KEY] as string | undefined;
-
-    if (!baseTopicId || !datetime || !cacheKey) {
-      await task.update(100, '参数缺失');
-      return;
-    }
-
-    await task.update(10, '正在查询消息...');
-
-    const envTopicId = await resolveEnvTopicId(baseTopicId);
-    const encodedDt = encodeURIComponent(datetime);
-    const destUrl = `${MAFKA_BASE_URL}/mafka/restful/message/timestamp/query?topicId=${envTopicId}&dateTime=${encodedDt}&limit=100`;
-
-    try {
-      const response = await http.proxy<{ code: number; msg: string; data: MafkaMsgItem[] }>(
-        'GET', destUrl, { headers: MAFKA_HEADERS }
-      );
-
-      if (response?.code === 0 && Array.isArray(response.data)) {
-        let messages = response.data;
-        if (swimlaneCode) {
-          messages = messages.filter((m) => m.tag && m.tag.includes(swimlaneCode));
-        }
-        messages.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
-        await CacheManager.set(cacheKey, messages, 30 * 1000);
-        await task.update(100, `已加载 ${messages.length} 条消息`);
-      } else {
-        await CacheManager.set(cacheKey, [], 30 * 1000);
-        await task.update(100, `查询失败: ${response?.msg ?? '未知错误'}`);
-      }
-    } catch (err) {
-      await CacheManager.set(cacheKey, [], 30 * 1000);
-      await task.update(100, `查询异常: ${(err as Error).message}`);
-    }
-  });
-
-  // 后台任务：预加载消费者组列表并写入缓存
-  app.onTask(TASK_PREFETCH_CONSUMERS, async (task, context) => {
-    const topicId = context[FIELD_CONSUMER_TOPIC_ID] as string | undefined;
-    const cacheKey = context[FIELD_CONSUMER_CACHE_KEY] as string | undefined;
-    if (!topicId || !cacheKey) {
-      await task.update(100, '参数缺失');
-      return;
-    }
-    await task.update(10, '正在加载消费者组...');
-    const destUrl = `${MAFKA_BASE_URL}/mafka/restful/consumer/listByTopicId?topicId=${topicId}&pageNum=1&limit=100&type=3&content=&auth=-1`;
-    const response = await http.proxy<{ code: number; msg: string; data: Array<{ id: number; name: string; appkey: string; remark: string | null; status: number; environment: string; topicName: string }> }>('GET', destUrl, {
-      headers: MAFKA_HEADERS,
-    });
-    if (response?.code === 0 && Array.isArray(response.data)) {
-      await CacheManager.set(cacheKey, response.data, 2 * 60 * 1000); // 缓存 2 分钟
-      await task.update(100, `已加载 ${response.data.length} 个消费者组`);
-    } else {
-      await task.update(100, '加载失败');
-    }
   });
 
   app.onTask(TASK_LOGIN, async (task, context) => {

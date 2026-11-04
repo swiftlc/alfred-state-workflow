@@ -19,9 +19,6 @@ export const STATE_WORKSPACE_SAVE = 'workspace_save';
 export const STATE_ALIAS_MANAGE = 'alias_manage';
 export const STATE_ALIAS_SAVE = 'alias_save';
 export const STATE_ALIAS_RENAME = 'alias_rename';
-export const STATE_KAFKA_OPS = 'kafka_ops';
-export const STATE_KAFKA_CONSUMERS = 'kafka_consumers';
-export const STATE_KAFKA_MESSAGES = 'kafka_messages';
 export const STATE_LOGIN_ENV_SELECT = 'login_env_select';
 export const STATE_SENSING_PROGRESS = 'sensing_progress';
 export const STATE_CONTEXT_VIEW = 'context_view';
@@ -74,22 +71,8 @@ export const FIELD_QUERY_TASK_NAME = '_queryTaskName';
 
 /** spawnWorker 时生成的 job id（仅 worker 进程内部使用） */
 export const FIELD_PREFETCH_JOB_ID = '_prefetchJobId';
-/** kafka 消息查询：缓存 key */
-export const FIELD_MSG_CACHE_KEY = '_msgCacheKey';
-/** kafka 消息查询：解析后的绝对时间字符串 */
-export const FIELD_MSG_DATETIME = '_msgDatetime';
-/** kafka 消息查询：泳道过滤 code */
-export const FIELD_MSG_SWIMLANE = '_msgSwimlane';
-/** kafka 消息查询：base topicId */
-export const FIELD_MSG_BASE_TOPIC_ID = '_msgBaseTopicId';
 /** tenant_base_login 步骤中存储选中登录环境 key 的字段 */
 export const FIELD_LOGIN_ENV_KEY = '_loginEnvKey';
-/** kafka_topic DictItem 中存储 mafka topic id 的内部字段名 */
-export const FIELD_TOPIC_ID = '_topicId';
-/** kafka 消费者组预加载：传给 worker 的 topicId */
-export const FIELD_CONSUMER_TOPIC_ID = '_consumerTopicId';
-/** kafka 消费者组预加载：传给 worker 的缓存 key */
-export const FIELD_CONSUMER_CACHE_KEY = '_consumerCacheKey';
 /** sensing 多选时已选中的 key 集合（JSON 字符串） */
 export const FIELD_SENSING_SELECTED = '_sensingSelected';
 
@@ -99,10 +82,6 @@ export const FIELD_SENSING_SELECTED = '_sensingSelected';
 export const TASK_PREFETCH_DICT = '_prefetch_dict';
 /** 预加载 fetchOptions 的后台 worker 任务名 */
 export const TASK_PREFETCH_OPTIONS = '_prefetch_options';
-/** 预加载 kafka 消息列表的后台 worker 任务名 */
-export const TASK_PREFETCH_MESSAGES = '_prefetch_messages';
-/** 预加载 kafka 消费者组的后台 worker 任务名 */
-export const TASK_PREFETCH_CONSUMERS = '_prefetch_consumers';
 
 /** 重新加载 item 携带的数据缓存 key（action 执行时清除） */
 export const FIELD_RELOAD_CACHE_KEY = '_reloadCacheKey';
@@ -133,14 +112,6 @@ export const MIS_USERNAME = 'liucheng58';
 /** Octo 服务注册中心测试环境 base URL */
 export const OCTO_BASE_URL = 'https://octo.mws-test.sankuai.com';
 
-/** Mafka 控制台 base URL */
-export const MAFKA_BASE_URL = 'https://mafka.mws-test.sankuai.com';
-
-/** Mafka 请求时所需的前端 appkey 请求头 */
-export const MAFKA_HEADERS: Record<string, string> = { 'm-appkey': 'fe_mafka-fe' };
-
-/** resolveEnvTopicId 中查找的目标环境 */
-export const MAFKA_TARGET_ENV = 'test';
 
 /** 租户泳道登录 API URL */
 export const LOGIN_TASK_API_URL = 'http://www.swiftlc.com/api/qnh/login';

@@ -329,8 +329,35 @@ const topicPickerShow = ref(false)
 
 // ── Dict fetch fns ────────────────────────────────────────────────────────
 
-const fetchTopicItems    = makeFetchItems('kafka_topic')
 const fetchSwimlaneItems = makeFetchItems('swimlane')
+
+// Topic 列表直连 Mafka API（字典系统不再管理 kafka_topic），失败时空列表
+const fetchTopicItems = async (): Promise<DictItem[]> => {
+  try {
+    const res = await fetch('/proxy', {
+      headers: {
+        'x-proxy-dest': 'https://mafka.mws-test.sankuai.com/mafka/restful/topic/list?pageNum=1&limit=1000&type=3&content=&auth=2',
+        'm-appkey': 'fe_mafka-fe',
+      },
+    })
+    const data = await res.json()
+    if (data?.code === 0 && Array.isArray(data.data?.list)) {
+      return data.data.list
+        .filter((t: { status: number }) => t.status === 1)
+        .map((t: { id: number; name: string; remark: string | null }) => ({
+          id: String(t.id),
+          name: t.remark || t.name,
+          value: t.name,
+          description: t.name,
+          pinned: false,
+          lastUsedAt: 0,
+        }))
+    }
+    return []
+  } catch {
+    return []
+  }
+}
 
 // ── Computed ──────────────────────────────────────────────────────────────
 
@@ -453,7 +480,6 @@ function onEnvTagChange(env: EnvTag) {
   selectedTopic.value = null
   queryResult.value   = []
   subscription.value  = null
-  fetchTopicItems.clearCache?.()
   saveLs()
 }
 
