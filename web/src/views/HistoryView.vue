@@ -1,6 +1,7 @@
 <template>
   <div class="flex flex-col overflow-hidden" style="height: 100%">
     <div class="flex items-center justify-between mb-5 shrink-0">
+      <div class="spec-eyebrow mb-1.5">HISTORY / 执行轨迹</div>
       <h1 class="text-lg font-semibold text-slate-800 tracking-tight">历史记录</h1>
       <div class="flex items-center gap-2">
         <!-- 批量删除（有勾选时显示） -->
@@ -201,7 +202,7 @@ const columns: DataTableColumns<HistoryItem> = [
   {
     title: '', key: 'pin', width: 40,
     render: (row) => h('span', {
-      style: `cursor:pointer; display:inline-flex; align-items:center; color:${row.isPinned ? '#5b6af0' : '#9ca3af'}`,
+      style: `cursor:pointer; display:inline-flex; align-items:center; color:${row.isPinned ? 'var(--color-strong)' : '#9ca3af'}`,
       title: row.isPinned ? '取消置顶' : '置顶',
       onClick: () => doTogglePin(row),
     }, [h(Pin, { size: 14 })]),
@@ -277,6 +278,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-:deep(.pinned-row td) { background: rgba(91, 106, 240, 0.04); }
+:deep(.pinned-row td) { background: rgba(17,24,39,0.04); }
 :deep(.del-btn:hover) { color: #ef4444 !important; }
 </style>

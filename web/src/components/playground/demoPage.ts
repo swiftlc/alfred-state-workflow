@@ -32,14 +32,14 @@ export const DEMO_PAGE_HTML = `<!DOCTYPE html>
       <textarea
         id="sqlInput"
         rows="3"
-        class="flex-1 font-mono text-sm border border-slate-200 rounded-lg px-3 py-2 outline-none focus:border-indigo-300 resize-none bg-slate-50"
+        class="flex-1 font-mono text-sm border border-slate-200 rounded-lg px-3 py-2 outline-none focus:border-slate-400 resize-none bg-slate-50"
         placeholder="SELECT 1 as id, 'hello' as name"
       >SELECT 1 as id, 'Alfred' as name, NOW() as ts
 UNION SELECT 2, 'Console', NOW()
 UNION SELECT 3, 'Demo', NOW()</textarea>
       <button
         id="runBtn"
-        class="btn flex-shrink-0 bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-medium px-5 rounded-lg self-stretch"
+        class="btn flex-shrink-0 bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium px-5 rounded-lg self-stretch"
         onclick="runQuery()"
       >执行</button>
     </div>
@@ -101,7 +101,7 @@ UNION SELECT 3, 'Demo', NOW()</textarea>
       const btn = document.getElementById('runBtn')
       btn.innerHTML = '<span class="spin inline-block">↻</span>'
       btn.disabled = true
-      setStatus('执行中…', 'text-indigo-400')
+      setStatus('执行中…', 'text-slate-400')
       try {
         const rows = await $sql(sql)
         renderTable(Array.isArray(rows) ? rows : [])

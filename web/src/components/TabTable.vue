@@ -6,13 +6,13 @@
         v-for="tab in tabs"
         :key="tab.key"
         class="relative px-4 py-2 text-sm font-medium cursor-pointer transition-colors outline-none appearance-none bg-transparent border-0"
-        :class="modelValue === tab.key ? 'text-indigo-600' : 'text-slate-500 hover:text-slate-700'"
+        :class="modelValue === tab.key ? 'text-[color:var(--color-text)]' : 'text-slate-500 hover:text-slate-700'"
         @click="$emit('update:modelValue', tab.key)"
       >
         {{ tab.label }}
         <span
           v-if="modelValue === tab.key"
-          class="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-500"
+          class="absolute bottom-0 left-0 right-0 h-0.5 bg-[color:var(--color-surface-2)]0"
         />
       </button>
     </div>

@@ -1,5 +1,6 @@
 <template>
   <div>
+    <div class="spec-eyebrow mb-1.5">WORKSPACES / 快照</div>
     <h1 class="text-lg font-semibold text-slate-800 mb-5 tracking-tight">工作区</h1>
 
     <n-data-table
@@ -118,9 +119,9 @@ const columns: DataTableColumns<Workspace> = [
       default: () => [
         h('span', {
           title: row.isDefault ? '取消默认' : '设为默认',
-          style: `cursor:pointer; display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:4px; color:${row.isDefault ? '#6366f1' : '#d1d5db'}; ${row.isDefault ? 'background:rgba(99,102,241,0.08)' : ''}`,
+          style: `cursor:pointer; display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:4px; color:${row.isDefault ? 'var(--color-strong)' : '#d1d5db'}; ${row.isDefault ? 'background:rgba(99,102,241,0.08)' : ''}`,
           onClick: () => doToggleDefault(row),
-        }, [h(Bookmark, { size: 14, fill: row.isDefault ? '#6366f1' : 'none' })]),
+        }, [h(Bookmark, { size: 14, fill: row.isDefault ? 'var(--color-strong)' : 'none' })]),
         h(NButton, {
           size: 'tiny', ghost: true,
           onClick: () => doApplyContext(row),

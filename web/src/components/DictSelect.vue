@@ -121,8 +121,8 @@ function onClear() {
 }
 
 .dict-select.is-active .dict-select__trigger {
-  border-color: #5b6af0;
-  box-shadow: 0 0 0 3px rgba(91, 106, 240, 0.12);
+  border-color: var(--color-strong);
+  box-shadow: 0 0 0 3px rgba(17,24,39,0.12);
 }
 
 .dict-select__value {

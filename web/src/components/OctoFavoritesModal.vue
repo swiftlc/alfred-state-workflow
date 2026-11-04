@@ -179,7 +179,7 @@ function removeTag(item: DictItem, tag: string) {
 }
 .fav-method {
   font-size: 11px;
-  color: #6366f1;
+  color: var(--color-strong);
   font-family: monospace;
   flex: 1;
   min-width: 0;

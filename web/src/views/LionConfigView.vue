@@ -1,6 +1,7 @@
 <template>
   <div class="flex flex-col overflow-hidden" style="height: 100%">
     <div class="flex items-center justify-between mb-5 shrink-0">
+      <div class="spec-eyebrow mb-1.5">LION / 动态配置</div>
       <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Lion 动态配置</h1>
     </div>
 
@@ -449,16 +450,16 @@ const columns: DataTableColumns<LionConfigItem> = [
     render: (row) => {
       const pinned = pinnedKeys.value.has(row.key)
       return h('span', {
-        style: `cursor:pointer; display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:4px; color:${pinned ? '#6366f1' : '#d1d5db'}; ${pinned ? 'background:rgba(99,102,241,0.08)' : ''}`,
+        style: `cursor:pointer; display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:4px; color:${pinned ? 'var(--color-strong)' : '#d1d5db'}; ${pinned ? 'background:rgba(99,102,241,0.08)' : ''}`,
         title: pinned ? '取消置顶' : '置顶',
         onClick: () => togglePin(row.key),
-      }, [h(Pin, { size: 12, fill: pinned ? '#6366f1' : 'none' })])
+      }, [h(Pin, { size: 12, fill: pinned ? 'var(--color-strong)' : 'none' })])
     },
   },
   {
     title: 'Key', key: 'key', width: 200, ellipsis: true,
     render: (row) => h('span', {
-      style: 'font-family:monospace; font-size:12px; color:#5b6af0; cursor:pointer; word-break:break-all',
+      style: 'font-family:monospace; font-size:12px; color:var(--color-strong); cursor:pointer; word-break:break-all',
       title: `${row.key}\n点击复制完整 key`,
       onClick: () => { navigator.clipboard.writeText(row.key); message.success('已复制') },
     }, shortKey(row.key)),
@@ -526,7 +527,7 @@ const columns: DataTableColumns<LionConfigItem> = [
       const [label, bg, color] = isDiff
         ? ['差异',   '#fef5e4', '#92400e']
         : isTestOnly
-          ? ['仅test', '#eef2ff', '#3730a3']
+          ? ['仅test', 'var(--color-surface-2)', '#3730a3']
           : isProdOnly
             ? ['仅prod', '#f5f3ff', '#5b21b6']
             : ['一致',   '#f1f5f9', '#64748b']
@@ -573,7 +574,7 @@ onMounted(() => {
   opacity: 1;
 }
 .lion-edit-btn:hover {
-  background: #eef2ff;
-  color: #6366f1;
+  background: var(--color-surface-2);
+  color: var(--color-strong);
 }
 </style>

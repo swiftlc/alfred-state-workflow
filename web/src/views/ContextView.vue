@@ -2,6 +2,7 @@
   <div>
     <!-- 页头 -->
     <div class="flex items-center justify-between mb-5">
+      <div class="spec-eyebrow mb-1.5">CONTEXT / 会话上下文</div>
       <h1 class="text-lg font-semibold text-slate-800 tracking-tight">当前上下文</h1>
       <div class="flex items-center gap-2">
         <n-button size="small" :loading="loading" @click="loadContext">
@@ -28,7 +29,7 @@
     <div class="flex items-center gap-3 mb-5">
       <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">状态</span>
       <n-tag type="info" size="small" :bordered="false"
-             style="font-family:monospace; font-weight:600; background:#eef2ff; color:#4f46e5">
+             style="font-family:monospace; font-weight:600; background:var(--color-surface-2); color:var(--color-strong)">
         {{ context?.state || 'home' }}
       </n-tag>
     </div>
@@ -56,7 +57,7 @@
 
       <!-- 添加新项卡片 -->
       <div class="ctx-card ctx-card--add" @click="openCategoryPicker">
-        <component :is="Plus" :size="20" style="color:#c7d2fe" />
+        <component :is="Plus" :size="20" style="color:var(--color-border-strong)" />
         <span class="ctx-card__add-label">添加</span>
       </div>
     </div>
@@ -358,7 +359,7 @@ onMounted(loadContext)
   box-shadow: 0 1px 3px rgba(0,0,0,0.04);
 }
 .ctx-card--filled:hover {
-  border-color: #a5b4fc;
+  border-color: var(--color-border-strong);
   box-shadow: 0 0 0 3px rgba(99,102,241,0.08);
   transform: translateY(-1px);
 }
@@ -370,11 +371,11 @@ onMounted(loadContext)
   justify-content: center;
   gap: 4px;
   width: 90px;
-  border: 1.5px dashed #c7d2fe;
+  border: 1.5px dashed var(--color-border-strong);
   background: transparent;
 }
 .ctx-card--add:hover {
-  border-color: #818cf8;
+  border-color: var(--color-border-strong);
   background: #f5f3ff;
 }
 
@@ -434,7 +435,7 @@ onMounted(loadContext)
 
 .ctx-card__add-label {
   font-size: 12px;
-  color: #a5b4fc;
+  color: var(--color-border-strong);
   font-weight: 500;
 }
 
@@ -482,7 +483,7 @@ onMounted(loadContext)
   cursor: pointer;
   transition: background 0.08s;
 }
-.alfred-item:hover { background: #4f46e5; }
+.alfred-item:hover { background: var(--color-strong); }
 .alfred-item:hover .alfred-item__name { color: #fff; }
 .alfred-item:hover .alfred-item__sub  { color: rgba(255,255,255,0.65); }
 .alfred-item:hover .alfred-item__icon { color: rgba(255,255,255,0.85); background: rgba(255,255,255,0.15); }

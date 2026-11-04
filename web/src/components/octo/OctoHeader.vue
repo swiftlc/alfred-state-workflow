@@ -1,6 +1,7 @@
 <template>
   <div class="shrink-0 mb-4">
     <div class="flex items-center justify-between mb-3">
+      <div class="spec-eyebrow mb-1.5">OCTO / RPC 调试</div>
       <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Octo RPC</h1>
       <div class="flex items-center gap-2">
         <!-- ✦ 加载进度：两个步骤明确展示 -->
@@ -71,7 +72,7 @@
           @edit:open="emit('openMethodPicker')"
         >
           <span class="octo-chip octo-chip--indigo">
-            <span class="text-indigo-400 flex-shrink-0">{{ shortName(method.serviceName) }}#</span>
+            <span class="text-[color:var(--color-text-faint)] flex-shrink-0">{{ shortName(method.serviceName) }}#</span>
             <span class="font-medium">{{ method.methodName }}</span>
           </span>
         </ContextItem>
@@ -207,11 +208,11 @@ const fetchSwimlaneItems: FetchItemsFn = () => {
 .octo-chip--emerald:hover { background: #e8ecf2; border-color: #c8d0db; }
 
 .octo-chip--indigo {
-  background: #eef2ff;
-  border-color: #c7d2fe;
-  color: #4338ca;
+  background: #f0f4fc;
+  border-color: #b8c4dc;
+  color: #3d5a8c;
 }
-.octo-chip--indigo:hover { background: #e0e7ff; border-color: #a5b4fc; }
+.octo-chip--indigo:hover { background: #e3eaf6; border-color: #a3b2ce; }
 
 /* 空值 / 占位态 */
 .octo-chip--empty {
@@ -225,8 +226,8 @@ const fetchSwimlaneItems: FetchItemsFn = () => {
   cursor: pointer;
 }
 .octo-chip--empty.octo-chip--clickable:hover {
-  border-color: #818cf8;
-  color: #6366f1;
+  border-color: var(--color-border-strong);
+  color: var(--color-strong);
   background: #f5f3ff;
 }
 

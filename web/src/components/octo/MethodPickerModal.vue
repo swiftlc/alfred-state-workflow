@@ -158,7 +158,7 @@ function confirmByEnter() {
   font-weight: 400;
   color: #0f172a;
   background: transparent;
-  caret-color: #6366f1;
+  caret-color: var(--color-strong);
 }
 .method-picker-search__input::placeholder { color: #cbd5e1; }
 
@@ -203,7 +203,7 @@ function confirmByEnter() {
   cursor: pointer;
   transition: background 0.08s;
 }
-.method-picker-item.is-active { background: #4f46e5; }
+.method-picker-item.is-active { background: var(--color-strong); }
 .method-picker-item.is-active .method-picker-item__name { color: #fff; }
 .method-picker-item.is-active .method-picker-item__svc  { color: rgba(255,255,255,0.55); }
 .method-picker-item.is-active .method-picker-item__icon { color: rgba(255,255,255,0.85); background: rgba(255,255,255,0.15); }
@@ -220,7 +220,7 @@ function confirmByEnter() {
   color: #64748b;
   flex-shrink: 0;
 }
-.method-picker-item__icon.is-selected { background: #eef2ff; color: #6366f1; }
+.method-picker-item__icon.is-selected { background: var(--color-surface-2); color: var(--color-strong); }
 
 .method-picker-item__body { flex: 1; min-width: 0; }
 

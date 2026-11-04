@@ -274,11 +274,11 @@ function confirmBatch() {
 }
 
 .ctx-tag:hover {
-  background: #e0e7ff;
-  color: #4f46e5;
+  background: var(--color-surface-2);
+  color: var(--color-strong);
 }
 
-.ctx-tag:hover .ctx-tag__key { color: #818cf8; }
+.ctx-tag:hover .ctx-tag__key { color: var(--color-border-strong); }
 
 .ctx-tag__key  { font-family: monospace; color: #94a3b8; }
 .ctx-tag__sep  { color: #cbd5e1; margin: 0 1px; }
@@ -317,7 +317,7 @@ function confirmBatch() {
   display: block;
   padding: 3px 20px 7px;
   font-size: 11px;
-  color: #4f46e5;
+  color: var(--color-strong);
   cursor: pointer;
   user-select: none;
 }

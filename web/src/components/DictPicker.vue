@@ -310,7 +310,7 @@ function onEnter() {
   font-weight: 400;
   color: #0f172a;
   background: transparent;
-  caret-color: #6366f1;
+  caret-color: var(--color-strong);
 }
 .alfred-search__input::placeholder { color: #cbd5e1; }
 
@@ -389,7 +389,7 @@ function onEnter() {
   color: #64748b;
   flex-shrink: 0;
 }
-.alfred-item__icon--selected { background: #eef2ff; color: #6366f1; }
+.alfred-item__icon--selected { background: var(--color-surface-2); color: var(--color-strong); }
 .alfred-item__icon--manual   { background: #faf5ff; color: #7c3aed; }
 
 .alfred-item__body {
@@ -424,14 +424,14 @@ function onEnter() {
   border-radius: 4px;
   line-height: 1.5;
   flex-shrink: 0;
-  background: #eef2ff;
-  color: #4f46e5;
+  background: var(--color-surface-2);
+  color: var(--color-strong);
 }
 .alfred-item__tag[data-color="emerald"] { background: #d1fae5; color: #059669; }
 .alfred-item__tag[data-color="amber"]   { background: #fef3c7; color: #b45309; }
 .alfred-item__tag[data-color="slate"]   { background: #f1f5f9; color: #475569; }
 .alfred-item__tag[data-color="rose"]    { background: #ffe4e6; color: #e11d48; }
-.alfred-item.is-active .alfred-item__tag                    { background: #e0e7ff; color: #4338ca; }
+.alfred-item.is-active .alfred-item__tag                    { background: var(--color-surface-2); color: var(--color-text); }
 .alfred-item.is-active .alfred-item__tag[data-color="emerald"] { background: #bbf7d0; color: #047857; }
 .alfred-item.is-active .alfred-item__tag[data-color="amber"]   { background: #fde68a; color: #92400e; }
 .alfred-item.is-active .alfred-item__tag[data-color="slate"]   { background: #cbd5e1; color: #334155; }

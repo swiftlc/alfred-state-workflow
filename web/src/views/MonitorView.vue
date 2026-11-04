@@ -1,6 +1,7 @@
 <template>
   <div class="flex flex-col overflow-hidden" style="height: 100%">
     <div class="flex items-center justify-between mb-5 shrink-0">
+      <div class="spec-eyebrow mb-1.5">SENSING / 环境嗅探</div>
       <h1 class="text-lg font-semibold text-slate-800 tracking-tight">环境嗅探</h1>
       <div class="flex items-center gap-3">
         <span class="flex items-center gap-1.5 text-xs text-slate-400">
@@ -105,7 +106,7 @@
               <span :class="['w-1.5 h-1.5 rounded-full flex-shrink-0', stageColor(stage.status)]" />
               <span class="text-slate-600 w-20 flex-shrink-0">{{ STAGE_LABELS[stage.name] ?? stage.name }}</span>
               <span class="text-slate-400">{{ stage.durationMs != null ? stage.durationMs + 'ms' : '—' }}</span>
-              <span v-if="stage.result?.contexts?.length" class="ml-auto text-indigo-500 flex-shrink-0">
+              <span v-if="stage.result?.contexts?.length" class="ml-auto text-[color:var(--color-text-muted)] flex-shrink-0">
                 {{ stage.result.contexts.length }} 个上下文
               </span>
               <span
@@ -324,7 +325,7 @@ const histColumns: DataTableColumns<SnapshotSummary> = [
           })
         }
         return h('span', {
-          style: 'font-size:11px; padding:1px 6px; border-radius:4px; background:#f0f0ff; color:#6366f1; white-space:nowrap',
+          style: 'font-size:11px; padding:1px 6px; border-radius:4px; background:#f0f0ff; color:var(--color-strong); white-space:nowrap',
         }, '图片')
       }
       return h('span', {

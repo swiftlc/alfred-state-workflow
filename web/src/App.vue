@@ -7,21 +7,21 @@
 
       <!-- ── 侧边栏 ── -->
       <aside
-        class="flex flex-col bg-white border-r border-slate-100 shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out z-10"
-        :style="{ width: collapsed ? '56px' : '216px' }"
-        style="box-shadow: 2px 0 12px rgba(30,41,80,0.06)"
+        class="flex flex-col bg-white shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out z-10"
+        :style="{ width: collapsed ? '52px' : '208px', borderRight: '1px solid var(--color-border)' }"
       >
         <!-- Logo -->
-        <div class="flex items-center gap-3 h-14 px-3 border-b border-slate-100 shrink-0 overflow-hidden">
-          <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-white font-bold text-sm select-none"
-               style="background: linear-gradient(135deg,#5b6af0 0%,#9b72f0 100%); box-shadow:0 4px 10px rgba(91,106,240,.35)">
-            A
+        <div class="flex items-center gap-2.5 h-12 px-3 shrink-0 overflow-hidden"
+             style="border-bottom: 1px solid var(--color-border)">
+          <div class="w-7 h-7 rounded-md flex items-center justify-center shrink-0 text-white select-none"
+               style="background: var(--color-strong)">
+            <span style="font: 700 11px var(--font-mono)">A</span>
           </div>
           <!-- ✦ 文字淡入淡出（不再用 v-if 直接切断） -->
           <span
-            class="text-[13.5px] font-semibold text-slate-800 tracking-tight whitespace-nowrap
-                   transition-all duration-200 overflow-hidden"
+            class="whitespace-nowrap transition-all duration-200 overflow-hidden"
             :style="collapsed ? 'opacity:0;max-width:0' : 'opacity:1;max-width:180px'"
+            style="font: 600 12.5px var(--font-sans); color: var(--color-text)"
           >
             Alfred Console
           </span>
@@ -31,29 +31,29 @@
         <nav class="flex-1 p-2 space-y-0.5 overflow-y-auto overflow-x-hidden">
           <button
             v-for="item in navItems" :key="item.key"
-            class="relative flex items-center w-full gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium
-                   transition-all duration-150 cursor-pointer appearance-none bg-transparent border-0
-                   outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-1"
+            class="relative flex items-center w-full gap-2 px-2.5 py-1.5 rounded-md text-[12.5px] font-medium
+                   transition-colors duration-100 cursor-pointer appearance-none bg-transparent border-0"
             :class="[
               activeMenu === item.key
-                ? 'bg-indigo-50 text-indigo-600'
-                : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800',
+                ? 'text-[color:var(--color-text)]'
+                : 'text-[color:var(--color-text-muted)] hover:text-[color:var(--color-text)]',
               collapsed ? 'justify-center px-0' : ''
             ]"
+            :style="activeMenu === item.key ? { background: 'var(--color-surface-2)' } : {}"
             :title="collapsed ? item.label : ''"
             @click="navigate(item.key)"
           >
-            <!-- ✦ 左侧高亮条 -->
             <span
-              v-if="activeMenu === item.key && !collapsed"
-              class="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-4 rounded-full"
-              style="background:#5b6af0"
+              v-if="activeMenu === item.key"
+              class="absolute left-0 top-1/2 -translate-y-1/2 rounded-full"
+              style="width:2.5px;height:14px;background:var(--color-strong)"
             />
+            <span v-if="!collapsed" class="mono shrink-0" style="font-size:8.5px;color:var(--color-text-faint)">{{ item.num }}</span>
             <component
               :is="item.icon"
-              class="shrink-0 transition-colors duration-150"
-              :size="16"
-              :class="activeMenu === item.key ? 'text-indigo-500' : 'text-slate-400'"
+              class="shrink-0"
+              :size="15"
+              :style="{ color: activeMenu === item.key ? 'var(--color-text)' : 'var(--color-text-faint)' }"
             />
             <!-- ✦ 标签也用 opacity 过渡 -->
             <span
@@ -65,10 +65,9 @@
 
         <!-- ✦ 折叠按钮：图标旋转动画 -->
         <button
-          class="flex items-center justify-center w-full h-10 text-slate-400 hover:bg-slate-50
-                 hover:text-indigo-500 transition-all duration-150 shrink-0 cursor-pointer
-                 outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 appearance-none bg-transparent border-0"
-          style="border-top: 1px solid var(--color-slate-100, #f1f5f9)"
+          class="flex items-center justify-center w-full h-9 shrink-0 cursor-pointer
+                 appearance-none bg-transparent border-0 transition-colors duration-100"
+          style="border-top: 1px solid var(--color-border); color: var(--color-text-faint)"
           @click="collapsed = !collapsed"
         >
           <component
@@ -81,9 +80,8 @@
       </aside>
 
       <!-- ── 主内容 ── -->
-      <main class="flex-1 overflow-hidden p-5">
-        <div class="bg-white rounded-2xl p-7 h-full overflow-hidden"
-             style="box-shadow: 0 2px 8px rgba(30,41,80,0.07), 0 12px 40px rgba(30,41,80,0.05); border: 1px solid rgba(210,218,238,0.8)">
+      <main class="flex-1 overflow-hidden">
+        <div class="h-full overflow-auto" style="padding: 24px clamp(20px, 3vw, 40px) 40px">
           <RouterView v-slot="{ Component }">
             <KeepAlive :include="keepAliveComponents">
               <component :is="Component" />
@@ -125,70 +123,76 @@ const keepAliveComponents = computed(() =>
 
 const themeOverrides: GlobalThemeOverrides = {
   common: {
-    primaryColor:        '#5b6af0',
-    primaryColorHover:   '#7280f3',
-    primaryColorPressed: '#4451d6',
-    primaryColorSuppl:   '#5b6af0',
-    borderRadius:        '8px',
-    borderRadiusSmall:   '6px',
-    fontFamily:          '"Inter", ui-sans-serif, system-ui, sans-serif',
-    fontSize:            '13.5px',
-    fontSizeMedium:      '13.5px',
-    fontSizeSmall:       '12.5px',
-    textColor1:          '#111827',
+    // 唯一强色即主色：近黑承载全部激活/主按钮语义
+    primaryColor:        '#111827',
+    primaryColorHover:   '#2a3040',
+    primaryColorPressed: '#000000',
+    primaryColorSuppl:   '#111827',
+    borderRadius:        '6px',
+    borderRadiusSmall:   '5px',
+    fontFamily:          '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif',
+    fontSize:            '13px',
+    fontSizeMedium:      '13px',
+    fontSizeSmall:       '12px',
+    textColor1:          '#17191c',
     textColor2:          '#374151',
-    textColor3:          '#9ca3af',
+    textColor3:          '#96999f',
+    borderColor:          '#e3e5e8',
+    dividerColor:         '#e3e5e8',
+    bodyColor:           '#f6f7f8',
+    cardColor:            '#ffffff',
   },
   DataTable: {
-    thColor:       '#f8fafc',
-    thColorHover:  '#f1f4fb',
-    tdColorHover:  '#f5f6ff',
-    borderColor:   '#e8ecf4',
-    thTextColor:   '#6b7280',
-    tdTextColor:   '#374151',
+    thColor:       '#f7f8f9',
+    thColorHover:  '#f0f1f2',
+    tdColorHover:  '#f7f8f9',
+    borderColor:   '#e3e5e8',
+    thTextColor:   '#686b70',
+    tdTextColor:   '#17191c',
     thFontWeight:  '600',
-    fontSize:      '13px',
+    fontSize:      '12.5px',
   },
   Input: {
-    borderRadius:   '8px',
-    border:         '1px solid #e2e8f0',
-    borderFocus:    '1px solid #5b6af0',
-    borderHover:    '1px solid #a5adde',
-    boxShadowFocus: '0 0 0 3px rgba(91,106,240,0.12)',
+    borderRadius:   '6px',
+    border:         '1px solid #e3e5e8',
+    borderFocus:    '1px solid #17191c',
+    borderHover:    '1px solid #cfd3d8',
+    boxShadowFocus: '0 0 0 2px rgba(17,24,39,0.08)',
     color:          '#fff',
     colorFocus:     '#fff',
   },
   Button: {
-    borderRadiusMedium: '8px',
-    borderRadiusSmall:  '6px',
-    borderRadiusTiny:   '5px',
+    borderRadiusMedium: '6px',
+    borderRadiusSmall:  '5px',
+    borderRadiusTiny:   '4px',
   },
   Tag: {
-    borderRadius:   '6px',
-    fontSizeMedium: '11.5px',
-    fontSizeSmall:  '11px',
+    borderRadius:   '5px',
+    fontSizeMedium: '11px',
+    fontSizeSmall:  '10.5px',
   },
-  Dialog: { borderRadius: '14px' },
-  Modal:  { borderRadius: '14px', boxShadow: '0 24px 64px rgba(0,0,0,0.12)' },
-  PageHeader: { titleFontSize: '17px' },
+  Dialog: { borderRadius: '8px' },
+  Modal:  { borderRadius: '8px', boxShadow: '0 16px 48px rgba(0,0,0,0.14)' },
+  Card:   { borderRadius: '8px', borderColor: '#e3e5e8' },
+  PageHeader: { titleFontSize: '15px' },
 }
 
-interface NavItem { key: string; label: string; icon: Component }
+interface NavItem { key: string; num: string; label: string; icon: Component }
 
 const navItems: NavItem[] = [
-  { key: 'dicts',      label: '字典管理', icon: BookOpen  },
-  { key: 'history',    label: '历史记录', icon: History   },
-  { key: 'workspaces', label: '工作区',   icon: Layers    },
-  { key: 'aliases',    label: '别名',     icon: Zap       },
-  { key: 'context',    label: '上下文',       icon: Activity  },
-  { key: 'monitor',    label: '环境嗅探',     icon: BarChart2 },
-  { key: 'lion',       label: 'Lion 配置',    icon: Sliders   },
-  { key: 'shepherd',   label: 'Shepherd',     icon: Network   },
-  { key: 'octo',       label: 'Octo RPC',     icon: Terminal  },
-  { key: 'mafka',      label: 'Mafka',        icon: Radio     },
-  { key: 'cran',       label: 'Crane 任务',   icon: Clock     },
-  { key: 'playground', label: 'Playground',   icon: Gamepad2  },
-{ key: 'chrome',     label: 'Chrome 搜索',  icon: Globe     },
+  { key: 'dicts', num: '01', label: '字典管理', icon: BookOpen  },
+  { key: 'history', num: '02', label: '历史记录', icon: History   },
+  { key: 'workspaces', num: '03', label: '工作区',   icon: Layers    },
+  { key: 'aliases', num: '04', label: '别名',     icon: Zap       },
+  { key: 'context', num: '05', label: '上下文',       icon: Activity  },
+  { key: 'monitor', num: '06', label: '环境嗅探',     icon: BarChart2 },
+  { key: 'lion', num: '07', label: 'Lion 配置',    icon: Sliders   },
+  { key: 'shepherd', num: '08', label: 'Shepherd',     icon: Network   },
+  { key: 'octo', num: '09', label: 'Octo RPC',     icon: Terminal  },
+  { key: 'mafka', num: '10', label: 'Mafka',        icon: Radio     },
+  { key: 'cran', num: '11', label: 'Crane 任务',   icon: Clock     },
+  { key: 'playground', num: '12', label: 'Playground',   icon: Gamepad2  },
+{ key: 'chrome', num: '13', label: 'Chrome 搜索',  icon: Globe     },
 ]
 
 const activeMenu = computed(() => {

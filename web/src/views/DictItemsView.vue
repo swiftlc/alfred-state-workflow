@@ -248,7 +248,7 @@ const columns = computed<DataTableColumns<DictItem>>(() => [
     key: 'pin',
     width: 40,
     render: (row) => h('span', {
-      style: `cursor:pointer; display:inline-flex; align-items:center; color:${row.pinned ? '#5b6af0' : '#9ca3af'}`,
+      style: `cursor:pointer; display:inline-flex; align-items:center; color:${row.pinned ? 'var(--color-strong)' : '#9ca3af'}`,
       title: row.pinned ? '取消置顶' : '置顶',
       onClick: () => doTogglePin(row),
     }, [h(Pin, { size: 14 })]),
@@ -300,7 +300,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-:deep(.pinned-row td) { background: rgba(91, 106, 240, 0.04); }
+:deep(.pinned-row td) { background: rgba(17,24,39,0.04); }
 
 .tenant-search { position: relative; width: 100%; }
 .tenant-search__panel {
@@ -325,6 +325,6 @@ onMounted(async () => {
   font-size: 13px;
   cursor: pointer;
 }
-.tenant-search__option:hover { background: rgba(91, 106, 240, 0.06); }
+.tenant-search__option:hover { background: rgba(17,24,39,0.06); }
 .tenant-search__id { color: #9ca3af; font-family: monospace; }
 </style>

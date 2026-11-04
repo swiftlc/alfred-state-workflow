@@ -2,15 +2,20 @@
 @import "tailwindcss/utilities";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --color-primary: #5b6af0;
-  --color-primary-hover: #7280f3;
-  --color-primary-light: rgba(91, 106, 240, 0.08);
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "SFMono-Regular", "JetBrains Mono", ui-monospace, Consolas, monospace;
+
+  /* 工程规格灰：三档底 + 三档字 + 唯一强色 */
+  --color-bg: #f6f7f8;
   --color-surface: #ffffff;
-  --color-bg: #eaecf6;
-  --color-border: #e8ecf4;
-  --color-text: #111827;
-  --color-text-muted: #6b7280;
+  --color-surface-2: #f7f8f9;
+  --color-text: #17191c;
+  --color-text-muted: #686b70;
+  --color-text-faint: #96999f;
+  --color-border: #e3e5e8;
+  --color-border-strong: #cfd3d8;
+  --color-strong: #111827;
+  --color-focus: #2563eb;
 }
 
 *, *::before, *::after {
@@ -28,11 +33,45 @@ html, body, #app {
   color: var(--color-text);
 }
 
-/* 细滚动条 */
+/* ─── mono 微标签（全风格签名元素）────────────────────────────── */
+.spec-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 9.5px var(--font-mono);
+  letter-spacing: 0.12em;
+  color: var(--color-text-faint);
+  white-space: nowrap;
+}
+.spec-eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: var(--color-text);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 细滚动条（灰阶）*/
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #d1d8f0; border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: #9daae0; }
+::-webkit-scrollbar-thumb { background: #d3d6db; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: #b3b7bd; }
 
-/* 选中颜色 */
-::selection { background: rgba(91, 106, 240, 0.15); }
+::selection { background: rgba(17, 24, 39, 0.12); }
+
+/* 焦点可见性（工具类产品的键盘可达性底线）*/
+:focus-visible {
+  outline: 2px solid rgba(37, 99, 235, 0.45);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,5 +1,6 @@
 <template>
   <div class="h-full">
+    <div class="spec-eyebrow mb-1.5">CHROME / 搜索增强</div>
     <h1 class="text-lg font-semibold text-slate-800 mb-5 tracking-tight">Chrome 搜索配置</h1>
     <n-tabs v-model:value="activeTab" type="line" animated @update:value="onTabChange">
       <n-tab-pane name="blacklist" tab="黑名单">
@@ -30,7 +31,7 @@
         <n-form-item label="title">
           <div class="w-full">
             <MonacoEditor v-model:value="mergeForm.title" language="javascript" height="80px" style="border:1px solid #e2e8f0;border-radius:6px;overflow:hidden" />
-            <div class="text-xs text-slate-400 mt-1">JS 脚本，可用 <code class="text-indigo-500">url</code> / <code class="text-indigo-500">match</code> 变量；多行需显式 <code class="text-indigo-500">return</code>，纯文本写 <code class="text-indigo-500">"…"</code></div>
+            <div class="text-xs text-slate-400 mt-1">JS 脚本，可用 <code class="text-[color:var(--color-text-muted)]">url</code> / <code class="text-[color:var(--color-text-muted)]">match</code> 变量；多行需显式 <code class="text-[color:var(--color-text-muted)]">return</code>，纯文本写 <code class="text-[color:var(--color-text-muted)]">"…"</code></div>
           </div>
         </n-form-item>
       </n-form>
@@ -111,7 +112,7 @@ function renderTitleCell(title: string | null | undefined) {
   if (!title) return h('span', { style: 'color:#d1d5db;font-size:12px' }, '—')
   return h(NTooltip, { placement: 'top', style: { maxWidth: '600px' } }, {
     trigger: () => h('code', {
-      style: 'display:block;font-family:"JetBrains Mono","Fira Code",monospace;font-size:11px;color:#4f46e5;background:#eef2ff;padding:2px 8px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default',
+      style: 'display:block;font-family:"JetBrains Mono","Fira Code",monospace;font-size:11px;color:var(--color-strong);background:var(--color-surface-2);padding:2px 8px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default',
       title: '点击 pattern 列编辑',
     }, title),
     default: () => h('pre', {
@@ -152,14 +153,14 @@ function renderHandle() {
 
 const blCols: DataTableColumns<ChromeBlacklist> = [
   { title: '匹配串', key: 'matchText', render: (r) => h(InlineEdit, { value: r.matchText, displayStyle: 'font-family:monospace;font-size:12px', onConfirm: async (v: string) => { await updateChromeBlacklist(r.id, { matchText: v }); message.success('已更新'); await load() } }) },
-  { title: '来源', key: 'kind', width: 70, render: (r) => h('span', { style: r.kind === 'builtin' ? 'color:#9ca3af;font-size:12px' : 'color:#4f46e5;font-size:12px' }, r.kind) },
+  { title: '来源', key: 'kind', width: 70, render: (r) => h('span', { style: r.kind === 'builtin' ? 'color:#9ca3af;font-size:12px' : 'color:var(--color-strong);font-size:12px' }, r.kind) },
   { title: '启用', key: 'enabled', width: 70, render: (r) => h(NSwitch, { value: r.enabled, 'onUpdate:value': async (v: boolean) => { await updateChromeBlacklist(r.id, { enabled: v }); r.enabled = v } }) },
   { title: '', key: 'del', width: 44, render: (r) => h('span', { class: 'del-btn', style: 'cursor:pointer;color:#d1d5db', onClick: () => del('blacklist', r) }, [h(Trash2, { size: 14 })]) },
 ]
 const mrCols: DataTableColumns<ChromeMergeRule> = [
   { title: '', key: 'sort', width: 36, align: 'center', render: () => renderHandle() },
   { title: '类型', key: 'matchType', width: 90, render: (r) => h(NTag, { size: 'small', type: r.matchType === 'regex' ? 'info' : 'warning', bordered: false, round: true }, () => r.matchType) },
-  { title: 'pattern', key: 'pattern', render: (r) => h('span', { style: 'font-family:monospace;font-size:12px;color:#4f46e5;cursor:pointer', onClick: () => openMergeForm(r), title: '点击编辑' }, r.pattern) },
+  { title: 'pattern', key: 'pattern', render: (r) => h('span', { style: 'font-family:monospace;font-size:12px;color:var(--color-strong);cursor:pointer', onClick: () => openMergeForm(r), title: '点击编辑' }, r.pattern) },
   { title: 'title', key: 'title', width: 200, render: (r) => renderTitleCell(r.title) },
   { title: '启用', key: 'enabled', width: 70, render: (r) => h(NSwitch, { value: r.enabled, 'onUpdate:value': async (v: boolean) => { await updateChromeMergeRule(r.id, { enabled: v }); r.enabled = v } }) },
   { title: '', key: 'del', width: 44, render: (r) => h('span', { class: 'del-btn', style: 'cursor:pointer;color:#d1d5db', onClick: () => del('mergeRule', r) }, [h(Trash2, { size: 14 })]) },
@@ -263,7 +264,7 @@ onBeforeUnmount(() => {
 }
 /* 选中态：淡蓝高亮边框 */
 :deep(.chrome-drag-chosen td) {
-  background: #eef2ff !important;
+  background: var(--color-surface-2) !important;
 }
 /* fallback 拖动幽灵：带阴影的浮动卡片 */
 :deep(.chrome-drag-fallback) {

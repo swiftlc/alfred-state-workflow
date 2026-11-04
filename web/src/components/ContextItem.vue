@@ -201,8 +201,8 @@ onUnmounted(() => {
 }
 
 .ctx-item:hover {
-  box-shadow: 0 0 0 2px rgba(91, 106, 240, 0.2);
-  background: rgba(91, 106, 240, 0.04);
+  box-shadow: 0 0 0 2px rgba(17,24,39,0.2);
+  background: rgba(17,24,39,0.04);
 }
 .ctx-item--bare:hover {
   box-shadow: none;

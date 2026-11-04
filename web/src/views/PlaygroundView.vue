@@ -3,6 +3,7 @@
 
     <!-- 顶栏 -->
     <div class="flex items-center mb-4 shrink-0 gap-2">
+      <div class="spec-eyebrow mb-1.5">PLAYGROUND / 低代码画布</div>
       <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Playground</h1>
 
       <div class="flex-1" />
@@ -10,9 +11,9 @@
       <!-- ✦ 搜索触发按钮 -->
       <button
         class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg
-               border border-slate-200 bg-slate-50 hover:bg-white hover:border-indigo-300
+               border border-slate-200 bg-slate-50 hover:bg-white hover:border-[color:var(--color-border-strong)]
                text-slate-400 text-[12px] transition-all cursor-pointer outline-none
-               focus-visible:ring-2 focus-visible:ring-indigo-400"
+               focus-visible:ring-2 focus-visible:ring-[color:var(--color-border-strong)]"
         style="min-width:130px"
         @click="searchShow = true"
       >
@@ -52,7 +53,7 @@
           v-for="page in pages"
           :key="page.id"
           class="group relative border border-slate-200 rounded-xl bg-white
-                 hover:border-indigo-300 hover:shadow-md
+                 hover:border-[color:var(--color-border-strong)] hover:shadow-md
                  active:scale-[0.98] active:shadow-sm
                  transition-all duration-150 overflow-hidden cursor-pointer"
           @click="handleEdit(page)"
@@ -138,7 +139,7 @@
         >
           <button
             class="flex items-center gap-1 shrink-0 px-2 py-1 rounded-lg text-slate-400
-                   hover:text-indigo-500 hover:bg-indigo-50 text-[12.5px] font-medium
+                   hover:text-[color:var(--color-text-muted)] hover:bg-[color:var(--color-surface-2)] text-[12.5px] font-medium
                    transition-all cursor-pointer outline-none bg-transparent border-0"
             @click="playing = null"
           >
@@ -194,7 +195,7 @@
           </span>
         </span>
 
-        <component :is="CornerDownLeft" v-if="isActive" :size="13" style="color:#c7d2fe;flex-shrink:0" />
+        <component :is="CornerDownLeft" v-if="isActive" :size="13" style="color:var(--color-border-strong);flex-shrink:0" />
       </template>
     </DictPicker>
 

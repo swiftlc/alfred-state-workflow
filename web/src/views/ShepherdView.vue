@@ -1,6 +1,7 @@
 <template>
   <div class="flex flex-col" style="height: calc(100vh - 80px)">
     <div class="flex items-center justify-between mb-5 shrink-0">
+      <div class="spec-eyebrow mb-1.5">SHEPHERD / 网关接口</div>
       <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Shepherd 接口</h1>
       <div class="flex items-center gap-2">
         <span v-if="loading" class="flex items-center gap-1.5 text-xs text-slate-400">
@@ -108,7 +109,7 @@
               class="block"
               @action="handleRouteAction"
             >
-              <div class="font-mono text-[12px] text-indigo-500 bg-slate-50 border border-slate-100 rounded-lg px-3 py-2 break-all leading-relaxed cursor-pointer hover:border-indigo-200 hover:bg-indigo-50/40 transition-colors">
+              <div class="font-mono text-[12px] text-[color:var(--color-text-muted)] bg-slate-50 border border-slate-100 rounded-lg px-3 py-2 break-all leading-relaxed cursor-pointer hover:border-[color:var(--color-border)] hover:bg-[color:var(--color-surface-2)]/40 transition-colors">
                 {{ detail.item.path || '—' }}
               </div>
             </ContextItem>
@@ -155,9 +156,9 @@
                 bare
                 class="block w-full"
               >
-                <div class="bg-white border border-slate-100 rounded-lg px-3 py-2 font-mono cursor-pointer hover:border-indigo-200 hover:bg-indigo-50/30 transition-colors">
+                <div class="bg-white border border-slate-100 rounded-lg px-3 py-2 font-mono cursor-pointer hover:border-[color:var(--color-border)] hover:bg-[color:var(--color-surface-2)]/30 transition-colors">
                   <div class="text-[11px] text-slate-400 break-all leading-relaxed">{{ inv.serviceName }}</div>
-                  <div v-if="inv.methodName" class="text-[12px] text-indigo-500 font-semibold mt-1">
+                  <div v-if="inv.methodName" class="text-[12px] text-[color:var(--color-text-muted)] font-semibold mt-1">
                     <span class="text-slate-300 mr-0.5">#</span>{{ inv.methodName }}
                   </div>
                 </div>
@@ -445,7 +446,7 @@ const columns: DataTableColumns<ShepherdItem> = [
     title: '路径',
     key: 'path',
     render: (row) => h('span', {
-      style: 'font-family:monospace; font-size:11px; color:#5b6af0; word-break:break-all; display:block',
+      style: 'font-family:monospace; font-size:11px; color:var(--color-strong); word-break:break-all; display:block',
     }, row.path || '—'),
   },
   {

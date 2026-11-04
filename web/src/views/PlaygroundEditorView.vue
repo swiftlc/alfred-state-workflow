@@ -9,7 +9,7 @@
       <!-- 返回 -->
       <button
         class="flex items-center gap-1 shrink-0 px-2 py-1 rounded-lg text-slate-400
-               hover:text-indigo-500 hover:bg-indigo-50 text-[12.5px] font-medium
+               hover:text-[color:var(--color-text-muted)] hover:bg-[color:var(--color-surface-2)] text-[12.5px] font-medium
                transition-all cursor-pointer outline-none bg-transparent border-0"
         @click="goBack"
       >
@@ -114,8 +114,8 @@
         >
           <div
             v-if="previewRefreshing"
-            class="h-full bg-indigo-400 rounded-full"
-            style="animation: preview-sweep 0.6s ease-out forwards"
+            class="h-full rounded-full"
+            style="background:var(--color-strong); animation: preview-sweep 0.6s ease-out forwards"
           />
         </div>
 
@@ -158,7 +158,7 @@
         >
           <button
             class="flex items-center gap-1 shrink-0 px-2 py-1 rounded-lg text-slate-400
-                   hover:text-indigo-500 hover:bg-indigo-50 text-[12.5px] font-medium
+                   hover:text-[color:var(--color-text-muted)] hover:bg-[color:var(--color-surface-2)] text-[12.5px] font-medium
                    transition-all cursor-pointer outline-none bg-transparent border-0"
             @click="playing = false"
           >

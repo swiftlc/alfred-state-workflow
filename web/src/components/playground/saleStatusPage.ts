@@ -18,7 +18,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Segoe UI',sans-
 .ch-row{display:flex;align-items:center;gap:8px;padding:3px 0}
 .ch-label{font-size:11px;color:#64748b;font-weight:500;min-width:72px}
 .ch-select{font-size:12px;border:1px solid #e2e8f0;border-radius:6px;padding:2px 8px;background:#fff;outline:none;cursor:pointer}
-.ch-select:focus{border-color:#818cf8}
+.ch-select:focus{border-color:var(--color-border-strong)}
 .ch-select.changed{background:#fef9c3;border-color:#fcd34d}
 .diff-tag{font-size:10px;background:#fef3c7;color:#b45309;border:1px solid #fcd34d;border-radius:4px;padding:1px 5px}
 .sec-title{font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
@@ -64,7 +64,7 @@ button:active{transform:scale(.95)}
   <div class="flex items-center gap-2">
     <button id="refreshBtn" class="text-xs text-slate-500 bg-white border border-slate-200 rounded-lg px-3 py-1.5 hover:bg-slate-50" onclick="loadData()">↻ 刷新</button>
     <span id="diffCount" class="text-xs text-amber-600 hidden"></span>
-    <button id="saveBtn" class="text-xs text-white bg-indigo-500 hover:bg-indigo-600 rounded-lg px-4 py-1.5 hidden" onclick="saveChanges()">保存修改</button>
+    <button id="saveBtn" class="text-xs text-white bg-slate-800 hover:bg-slate-900 rounded-lg px-4 py-1.5 hidden" onclick="saveChanges()">保存修改</button>
     <button id="execRebindBtn" class="text-xs text-white bg-emerald-500 hover:bg-emerald-600 rounded-lg px-4 py-1.5" onclick="submitRebindTask()">▶ 执行换绑</button>
   </div>
 </div>
@@ -248,7 +248,7 @@ function renderTree(){
       var isRebound=!!reboundMap[kid];
       return '<div class="sku-card'+(isRebound?' rebound':'')+'" id="sku-card-'+kid+'">'+
         '<div class="flex items-center gap-2 mb-2">'+
-          '<span class="text-xs bg-indigo-50 text-indigo-600 border border-indigo-100 px-2 py-0.5 rounded font-medium">SKU</span>'+
+          '<span class="text-xs bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded font-medium">SKU</span>'+
           (skuDesc?'<span class="text-sm font-semibold text-slate-700">'+skuDesc+'</span>':'')+
           '<span class="font-mono text-xs text-slate-400 ml-1">'+kid+'</span>'+
           (isRebound?'<span class="text-xs text-red-400 font-medium">↗ 已换绑</span><button class="rollback-btn" data-rebind-sku="'+kid+'" data-rebind-spu="'+CFG.skuToSpu[kid]+'">↩ 回滚绑定</button>':'')+

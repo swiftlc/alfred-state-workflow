@@ -5,6 +5,7 @@
     <!-- ── 标题行 ── -->
     <div class="shrink-0 mb-4">
       <div class="flex items-center justify-between mb-3">
+        <div class="spec-eyebrow mb-1.5">MAFKA / 消息队列</div>
         <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Mafka</h1>
         <div class="flex items-center gap-2">
           <span v-if="subLoading" class="flex items-center gap-1.5 text-xs text-slate-400">
@@ -31,7 +32,7 @@
         <ContextItem v-if="selectedTopic" context-key="kafka_topic" :value="selectedTopic.taskName"
           :label="selectedTopic.displayName" :fetch-items="fetchTopicItems" custom-edit @edit="onTopicEdit">
           <span class="mafka-chip mafka-chip--indigo">
-            <span class="font-mono text-indigo-400 flex-shrink-0">#{{ selectedTopic.topicId }}</span>
+            <span class="font-mono text-[color:var(--color-text-faint)] flex-shrink-0">#{{ selectedTopic.topicId }}</span>
             <span class="font-medium truncate max-w-48">{{ selectedTopic.displayName }}</span>
           </span>
         </ContextItem>
@@ -430,7 +431,7 @@ const msgColumns: DataTableColumns<MafkaMessage> = [
       const tag = getMsgTag(row)
       if (!tag) return h('span', { style: 'color:#d1d5db;font-size:11px' }, '—')
       return h('span', {
-        style: 'display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:1px 7px;border-radius:4px;background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px',
+        style: 'display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:1px 7px;border-radius:4px;background:var(--color-surface-2);color:var(--color-text);border:1px solid var(--color-border-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px',
         title: tag,
       }, tag)
     },
@@ -625,22 +626,22 @@ onMounted(() => {
 }
 .mafka-chip--slate { background:#f1f5f9; border-color:#e2e8f0; color:#475569; }
 .mafka-chip--slate:hover { background:#e8ecf2; border-color:#c8d0db; }
-.mafka-chip--indigo { background:#eef2ff; border-color:#c7d2fe; color:#4338ca; }
-.mafka-chip--indigo:hover { background:#e0e7ff; border-color:#a5b4fc; }
+.mafka-chip--indigo { background:#f0f4fc; border-color:#b8c4dc; color:#3d5a8c; }
+.mafka-chip--indigo:hover { background:#e3eaf6; border-color:#a3b2ce; }
 .mafka-chip--empty { background:transparent; border-style:dashed; border-color:#cbd5e1; color:#94a3b8; cursor:default; }
 .mafka-chip--empty.mafka-chip--clickable { cursor:pointer; }
-.mafka-chip--empty.mafka-chip--clickable:hover { border-color:#818cf8; color:#6366f1; background:#f5f3ff; }
+.mafka-chip--empty.mafka-chip--clickable:hover { border-color:var(--color-border-strong); color:var(--color-strong); background:#f5f3ff; }
 
 .mafka-sep { color:#cbd5e1; font-size:11px; padding:0 1px; flex-shrink:0; }
 
 /* 泳道 badge */
 .mafka-swim-badge {
   display:inline-flex; align-items:center; gap:4px; font-size:11px;
-  padding:1px 8px 1px 5px; border-radius:10px; border:1px solid #c7d2fe;
-  background:#eef2ff; color:#4338ca; cursor:pointer;
+  padding:1px 8px 1px 5px; border-radius:10px; border:1px solid var(--color-border-strong);
+  background:var(--color-surface-2); color:var(--color-text); cursor:pointer;
 }
-.mafka-swim-badge:hover { background:#e0e7ff; }
-.mafka-swim-badge__dot { width:5px; height:5px; border-radius:50%; background:#818cf8; flex-shrink:0; }
+.mafka-swim-badge:hover { background:var(--color-surface-2); }
+.mafka-swim-badge__dot { width:5px; height:5px; border-radius:50%; background:var(--color-border-strong); flex-shrink:0; }
 
 /* ── 内部 tab ── */
 
@@ -649,7 +650,7 @@ onMounted(() => {
   display:inline-flex; align-items:center;
   font-size:10px; font-weight:600;
   padding:1px 6px; border-radius:4px;
-  background:#eef2ff; color:#4338ca; border:1px solid #c7d2fe;
+  background:var(--color-surface-2); color:var(--color-text); border:1px solid var(--color-border-strong);
   flex-shrink:0;
 }
 
@@ -658,28 +659,28 @@ onMounted(() => {
   border:1px solid #e2e8f0; background:#f8fafc; color:#64748b;
   cursor:pointer; user-select:none; transition:all .1s;
 }
-.mafka-sl-chip:hover { border-color:#a5b4fc; background:#eef2ff; color:#4338ca; }
-.mafka-sl-chip--active { background:#eef2ff; border-color:#a5b4fc; color:#4338ca; }
+.mafka-sl-chip:hover { border-color:var(--color-border-strong); background:var(--color-surface-2); color:var(--color-text); }
+.mafka-sl-chip--active { background:var(--color-surface-2); border-color:var(--color-border-strong); color:var(--color-text); }
 
 /* ── 辅助 ── */
 .mafka-inline-input {
   height:28px; border:1px solid #e2e8f0; border-radius:5px;
   padding:0 7px; font-size:12px; color:#374151; outline:none; transition:border-color .15s;
 }
-.mafka-inline-input:focus { border-color:#5b6af0; box-shadow:0 0 0 2px rgba(91,106,240,.1); }
+.mafka-inline-input:focus { border-color:var(--color-strong); box-shadow:0 0 0 2px rgba(17,24,39,.1); }
 
 .mafka-env-btn {
   font-size:10px; padding:1px 7px; border-radius:5px;
   border:1px solid #e2e8f0; background:transparent; color:#94a3b8; cursor:pointer; transition:all .1s;
 }
 .mafka-env-btn:hover { background:#f8fafc; color:#475569; }
-.mafka-env-btn--active { background:#eef2ff; border-color:#c7d2fe; color:#4338ca; }
+.mafka-env-btn--active { background:var(--color-surface-2); border-color:var(--color-border-strong); color:var(--color-text); }
 
 .mafka-text-btn {
   font-size:11.5px; color:#94a3b8; background:transparent;
   border:none; cursor:pointer; padding:0; transition:color .1s;
 }
-.mafka-text-btn:hover { color:#5b6af0; }
+.mafka-text-btn:hover { color:var(--color-strong); }
 
 /* ── 订阅抽屉 ── */
 .sub-section { margin-bottom:20px; }

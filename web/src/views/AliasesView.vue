@@ -1,5 +1,6 @@
 <template>
   <div>
+    <div class="spec-eyebrow mb-1.5">ALIASES / 快捷指令</div>
     <h1 class="text-lg font-semibold text-slate-800 mb-5 tracking-tight">别名</h1>
 
     <n-input
@@ -78,8 +79,8 @@ async function doRenameAlias(item: Alias, fields: { alias?: string; title?: stri
   message.success('已修改')
 }
 
-const ALIAS_TAG_STYLE = 'font-family:monospace; background:#eef2ff; color:#4f46e5; font-size:12px; font-weight:600; padding:1px 7px; border-radius:4px'
-const ALIAS_INPUT_STYLE = 'font-family:monospace; font-size:12px; font-weight:600; color:#4f46e5'
+const ALIAS_TAG_STYLE = 'font-family:monospace; background:var(--color-surface-2); color:var(--color-strong); font-size:12px; font-weight:600; padding:1px 7px; border-radius:4px'
+const ALIAS_INPUT_STYLE = 'font-family:monospace; font-size:12px; font-weight:600; color:var(--color-strong)'
 
 const columns: DataTableColumns<Alias> = [
   {

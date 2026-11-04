@@ -124,7 +124,7 @@ onBeforeUnmount(() => {
 }
 .ied-input {
   border: none;
-  border-bottom: 1.5px solid #6366f1;
+  border-bottom: 1.5px solid var(--color-strong);
   outline: none;
   background: transparent;
   padding: 0;

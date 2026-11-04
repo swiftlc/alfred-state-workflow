@@ -146,7 +146,7 @@ provide(CTX_GROUP_KEY, {
 .batch-selall {
   display: block;
   padding: 3px 20px 7px;
-  font-size: 11px; color: #4f46e5; cursor: pointer; user-select: none;
+  font-size: 11px; color: var(--color-strong); cursor: pointer; user-select: none;
 }
 .batch-selall:hover { text-decoration: underline; }
 .batch-item {

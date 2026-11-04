@@ -5,6 +5,7 @@
     <!-- ── 标题行 ── -->
     <div class="shrink-0 mb-4">
       <div class="flex items-center justify-between mb-3">
+        <div class="spec-eyebrow mb-1.5">CRANE / 定时任务</div>
         <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Crane 定时任务</h1>
         <div class="flex items-center gap-2">
           <span v-if="loading" class="flex items-center gap-1.5 text-[11.5px] font-medium px-2.5 py-1 rounded-full"
@@ -82,7 +83,7 @@
                 <span class="font-mono text-[11px] text-slate-400 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-100">
                   {{ drawer.task?.taskid }}
                 </span>
-                <span class="font-mono text-[11px] text-indigo-500 bg-indigo-50 px-1.5 py-0.5 rounded">
+                <span class="font-mono text-[11px] text-[color:var(--color-text-muted)] bg-[color:var(--color-surface-2)] px-1.5 py-0.5 rounded">
                   {{ drawer.task?.crontab }}
                 </span>
                 <span class="text-[11px] font-medium px-1.5 py-0.5 rounded"
@@ -129,8 +130,8 @@
                 </div>
                 <div class="cran-stat-card">
                   <div class="flex items-center gap-2">
-                    <div class="cran-stat-icon bg-indigo-50">
-                      <User :size="14" class="text-indigo-400" />
+                    <div class="cran-stat-icon bg-[color:var(--color-surface-2)]">
+                      <User :size="14" class="text-[color:var(--color-text-faint)]" />
                     </div>
                     <div class="min-w-0">
                       <div class="cran-stat-value truncate">{{ drawer.task.creator || '—' }}</div>
@@ -224,7 +225,7 @@
               <div>
                 <div class="flex items-center justify-between mb-2">
                   <div class="cran-section-label">任务参数</div>
-                  <button class="text-[11px] text-slate-400 hover:text-indigo-500 transition-colors
+                  <button class="text-[11px] text-slate-400 hover:text-[color:var(--color-text-muted)] transition-colors
                                  border-0 bg-transparent outline-none cursor-pointer p-0"
                           @click="resetTaskItem">重置</button>
                 </div>
@@ -400,7 +401,7 @@
                             <div class="cran-section-label">执行参数（taskItem）</div>
                             <button
                               class="flex items-center gap-1 text-[11px] text-slate-400
-                                     hover:text-indigo-500 transition-colors border-0
+                                     hover:text-[color:var(--color-text-muted)] transition-colors border-0
                                      bg-transparent outline-none cursor-pointer p-0"
                               @click.stop="copyText(formatJson(item.taskItem))">
                               <Copy :size="11" />复制
@@ -595,7 +596,7 @@ const columns: DataTableColumns<CranTask> = [
   },
   {
     title: 'Cron', key: 'crontab', width: 148,
-    render: row => h('span', { class: 'text-[11px] font-mono text-indigo-600' }, row.crontab),
+    render: row => h('span', { class: 'text-[11px] font-mono text-[color:var(--color-text)]' }, row.crontab),
   },
   {
     title: '状态', key: 'status', width: 68,
@@ -863,7 +864,7 @@ watch(appkeyInput, v => { if (v) fetchAllTasks() }, { immediate: true })
   padding: 1px 7px;
   transition: background 0.1s, border-color 0.1s, color 0.1s;
 }
-.cran-chip-host:hover { background: #eef2ff; border-color: #c7d2fe; color: #4f46e5; }
+.cran-chip-host:hover { background: var(--color-surface-2); border-color: var(--color-border-strong); color: var(--color-strong); }
 
 /* ── attemptid chip ── */
 .cran-chip-mono {
@@ -884,8 +885,8 @@ watch(appkeyInput, v => { if (v) fetchAllTasks() }, { immediate: true })
   border: 1px solid; cursor: pointer; user-select: none;
   transition: all 0.1s;
 }
-.cran-swim-chip--active  { background: #eef2ff; border-color: #c7d2fe; color: #4338ca; }
-.cran-swim-chip--active:hover { background: #e0e7ff; border-color: #a5b4fc; }
+.cran-swim-chip--active  { background: var(--color-surface-2); border-color: var(--color-border-strong); color: var(--color-text); }
+.cran-swim-chip--active:hover { background: var(--color-surface-2); border-color: var(--color-border-strong); }
 .cran-swim-chip--empty   { background: transparent; border-style: dashed; border-color: #e2e8f0; color: #94a3b8; }
 .cran-swim-chip__dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; background: currentColor; opacity: 0.5; }
 
@@ -893,13 +894,13 @@ watch(appkeyInput, v => { if (v) fetchAllTasks() }, { immediate: true })
 .cran-swim-tag {
   display: inline-flex; align-items: center; gap: 4px;
   font-size: 11px; font-family: monospace;
-  color: #4f46e5; background: #eef2ff; border: 1px solid #c7d2fe;
+  color: var(--color-strong); background: var(--color-surface-2); border: 1px solid var(--color-border-strong);
   padding: 1px 7px; border-radius: 5px;
 }
 .cran-swim-tag--clickable {
   cursor: pointer; transition: background 0.12s, border-color 0.12s;
 }
-.cran-swim-tag--clickable:hover { background: #e0e7ff; border-color: #a5b4fc; }
+.cran-swim-tag--clickable:hover { background: var(--color-surface-2); border-color: var(--color-border-strong); }
 
 /* ── 信息行 ── */
 .cran-info-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -928,7 +929,7 @@ watch(appkeyInput, v => { if (v) fetchAllTasks() }, { immediate: true })
   padding: 8px 12px; cursor: pointer;
   transition: border-color 0.12s, background 0.12s;
 }
-.cran-code-block:hover { background: #f1f5f9; border-color: #c7d2fe; }
+.cran-code-block:hover { background: #f1f5f9; border-color: var(--color-border-strong); }
 
 /* ── KPI strip（执行历史顶部）── */
 .cran-kpi-card {
@@ -946,8 +947,8 @@ watch(appkeyInput, v => { if (v) fetchAllTasks() }, { immediate: true })
   border: 1px solid #e8ecf4; background: transparent;
   cursor: pointer; transition: all 0.12s; outline: none;
 }
-.cran-filter-chip:hover { color: #5b6af0; border-color: #c7d2fe; background: #eef2ff; }
-.cran-filter-chip--active { color: #4f46e5; border-color: #a5b4fc; background: #eef2ff; font-weight: 600; }
+.cran-filter-chip:hover { color: var(--color-strong); border-color: var(--color-border-strong); background: var(--color-surface-2); }
+.cran-filter-chip--active { color: var(--color-strong); border-color: var(--color-border-strong); background: var(--color-surface-2); font-weight: 600; }
 
 /* ── 路由规则卡片 ── */
 .cran-route-card { background: #f8fafc; border: 1px solid #e8ecf4; border-radius: 8px; overflow: hidden; }
@@ -975,7 +976,7 @@ watch(appkeyInput, v => { if (v) fetchAllTasks() }, { immediate: true })
   border: none; outline: none; background: transparent; cursor: pointer;
   transition: color 0.1s, background 0.1s;
 }
-.cran-expand-btn:hover { color: #5b6af0; background: #eef2ff; }
+.cran-expand-btn:hover { color: var(--color-strong); background: var(--color-surface-2); }
 
 /* ── 执行历史条目 ── */
 .cran-attempt {
@@ -985,7 +986,7 @@ watch(appkeyInput, v => { if (v) fetchAllTasks() }, { immediate: true })
   transition: border-color 0.12s, background 0.12s;
 }
 .cran-attempt:hover { background: #f1f5f9; border-color: #e2e8f0; }
-.cran-attempt--expanded { border-color: #e0e7ff; background: #fafbff; }
+.cran-attempt--expanded { border-color: var(--color-surface-2); background: #fafbff; }
 .cran-attempt__bar {
   width: 3px; border-radius: 2px; flex-shrink: 0;
   align-self: stretch; min-height: 20px; margin-top: 1px;

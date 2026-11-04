@@ -1,7 +1,10 @@
 <template>
   <div>
     <div class="flex items-center justify-between mb-4">
-      <h1 class="text-lg font-semibold text-slate-800 tracking-tight">字典管理</h1>
+      <div>
+        <div class="spec-eyebrow mb-1.5">DICTIONARIES / 本地维护</div>
+        <h1 class="text-lg font-semibold tracking-tight" style="color: var(--color-text)">字典管理</h1>
+      </div>
       <div class="flex items-center gap-2">
         <n-button size="small" @click="openAddCategoryModal">+ 新增分类</n-button>
         <n-input
