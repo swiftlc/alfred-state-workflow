@@ -14,7 +14,10 @@
           ghost
           @click="doBatchDelete"
         >删除选中 ({{ selectedKeys.length }})</n-button>
-        <n-button size="small" :disabled="!hasUnpinned" @click="doClear">清空未置顶</n-button>
+        <n-button size="small" :disabled="!hasUnpinned" @click="doClear">
+            <template #icon><component :is="Eraser" :size="13" /></template>
+            清空未置顶
+          </n-button>
       </div>
     </div>
 
@@ -59,7 +62,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, h, reactive } from 'vue'
-import { Pin, Trash2 } from '@lucide/vue'
+import {Eraser,  Pin, Trash2 , Zap } from '@lucide/vue'
 import { NDataTable, NInput, NButton, NModal, NForm, NFormItem, useMessage, useDialog } from 'naive-ui'
 import ContextTags from '@/components/ContextTags.vue'
 import InlineEdit from '@/components/InlineEdit.vue'
@@ -261,7 +264,7 @@ const columns: DataTableColumns<HistoryItem> = [
       h(NButton, {
         size: 'tiny', ghost: true,
         onClick: () => openAliasModal(row),
-      }, { default: () => '创建别名' }),
+      }, { icon: () => h(Zap, { size: 12 }), default: () => '创建别名' }),
       h('span', {
         class: 'del-btn',
         style: 'cursor:pointer; display:inline-flex; align-items:center; color:#d1d5db',

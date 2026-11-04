@@ -6,7 +6,10 @@
         <h1 class="text-lg font-semibold tracking-tight" style="color: var(--color-text)">字典管理</h1>
       </div>
       <div class="flex items-center gap-2">
-        <n-button type="primary" size="small" @click="openAddCategoryModal">+ 新增分类</n-button>
+        <n-button type="primary" size="small" @click="openAddCategoryModal">
+            <template #icon><component :is="Plus" :size="13" /></template>
+            新增分类
+          </n-button>
         <n-input
           v-model:value="searchText"
           placeholder="搜索 Key / 名称…"
@@ -58,6 +61,7 @@
 import { ref, computed, onMounted, h, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { NDataTable, NSpin, NInput, NButton, NModal, NForm, NFormItem, useMessage } from 'naive-ui'
+import { Plus } from '@lucide/vue'
 import type { DataTableColumns } from 'naive-ui'
 import { getDicts, getDictItems, createDictCategory } from '@/api/alfred'
 import { matchQuery } from '@/utils/search'

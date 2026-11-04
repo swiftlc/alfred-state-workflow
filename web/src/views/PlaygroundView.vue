@@ -35,9 +35,15 @@
         <template #icon><component :is="Trash2" :size="13" /></template>
       </n-button>
 
-      <n-button size="small" @click="handleImport">导入</n-button>
+      <n-button size="small" @click="handleImport">
+        <template #icon><component :is="Download" :size="13" /></template>
+        导入
+      </n-button>
       <input ref="importInputRef" type="file" accept=".json" class="hidden" @change="onImportFile" />
-      <n-button type="primary" size="small" @click="handleCreate">+ 新建页面</n-button>
+      <n-button type="primary" size="small" @click="handleCreate">
+        <template #icon><component :is="Plus" :size="13" /></template>
+        新建页面
+      </n-button>
     </div>
 
     <!-- ✦ 空状态：Lucide 图标 + 引导按钮 -->
@@ -230,7 +236,7 @@ defineOptions({ name: 'PlaygroundView' })
 import { ref, reactive, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { NButton, NModal, NInput, NTooltip, useDialog, useMessage } from 'naive-ui'
-import { Play, Code2, Download, Trash2, RotateCcw, ChevronLeft, Gamepad2, Search, CornerDownLeft, Copy, PackageOpen } from '@lucide/vue'
+import { Play, Code2, Download, Trash2, RotateCcw, ChevronLeft, Gamepad2, Search, CornerDownLeft, Copy, PackageOpen, Plus } from '@lucide/vue'
 import { usePlayground } from '@/composables/usePlayground'
 import { formatTime } from '@/utils/search'
 import type { PlaygroundPage } from '@/types/playground'

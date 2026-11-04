@@ -19,6 +19,7 @@
         class="flex-1"
       />
       <n-button type="primary" :loading="loading" :disabled="!appkeyInput" @click="doSearch">
+        <template #icon><component :is="Search" :size="13" /></template>
         查询
       </n-button>
     </div>
@@ -131,7 +132,7 @@
 defineOptions({ name: 'LionConfigView' })
 
 import { ref, computed, watch, onMounted, h, reactive } from 'vue'
-import { Pin, Pencil } from '@lucide/vue'
+import {Search,  Pin, Pencil } from '@lucide/vue'
 import {
   NInput, NButton, NSelect, NDataTable, NModal, NSpin,
   useMessage,

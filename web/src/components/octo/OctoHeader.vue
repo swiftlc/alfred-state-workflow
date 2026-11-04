@@ -14,10 +14,12 @@
           <span>{{ nodesLoading ? '1/2 查询节点' : '2/2 加载方法' }}</span>
         </span>
         <n-button size="tiny" ghost @click="emit('openFavorites')">
+          <template #icon><component :is="Star" :size="12" /></template>
           收藏{{ historyCount ? ` (${historyCount})` : '' }}
           <span class="octo-kbd">⌘K</span>
         </n-button>
         <n-button size="tiny" :loading="nodesLoading" :disabled="!appkey" ghost @click="emit('queryNodes')">
+          <template #icon><component :is="RefreshCw" :size="12" /></template>
           刷新节点
         </n-button>
       </div>
@@ -113,6 +115,7 @@
 </template>
 
 <script setup lang="ts">
+import { Star, RefreshCw } from '@lucide/vue'
 import { NButton, NSpin } from 'naive-ui'
 import ContextItem from '@/components/ContextItem.vue'
 import { shortName } from '@/utils/search'

@@ -10,7 +10,10 @@
           <span :class="['inline-block w-2 h-2 rounded-full transition-colors', pollingDotClass]" />
           {{ pollingLabel }}
         </span>
-        <n-button size="small" :loading="loading" @click="doRefresh">刷新</n-button>
+        <n-button size="small" :loading="loading" @click="doRefresh">
+            <template #icon><component :is="RefreshCw" :size="13" /></template>
+            刷新
+          </n-button>
       </div>
     </div>
 
@@ -48,12 +51,16 @@
             size="tiny" ghost
             :disabled="!statuses[src.key]?.id"
             @click="openDetail(statuses[src.key]!.id)"
-          >详情</n-button>
+          >
+              <template #icon><component :is="Eye" :size="13" /></template>
+              详情</n-button>
           <n-button
             size="tiny" ghost
             :disabled="!statuses[src.key]?.id || !!statuses[src.key]?.dismissed"
             @click="doDismiss(src.key)"
-          >忽略</n-button>
+          >
+              <template #icon><component :is="EyeOff" :size="13" /></template>
+              忽略</n-button>
         </div>
       </div>
     </div>
@@ -149,7 +156,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, h, reactive } from 'vue'
-import { Clipboard, FolderOpen } from '@lucide/vue'
+import { Clipboard, FolderOpen, RefreshCw, Eye, EyeOff } from '@lucide/vue'
 import {
   NDataTable, NButton,
   NDrawer, NDrawerContent, NSpin, NImage, NImageGroup,
@@ -378,7 +385,7 @@ const histColumns: DataTableColumns<SnapshotSummary> = [
     title: '', key: 'actions', width: 55,
     render: (row) => h(NButton, {
       size: 'tiny', ghost: true, onClick: () => openDetail(row.id),
-    }, { default: () => '详情' }),
+    }, { icon: () => h(Eye, { size: 12 }), default: () => '详情' }),
   },
 ]
 

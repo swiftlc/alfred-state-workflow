@@ -25,7 +25,10 @@
           <template #icon><component :is="Pencil" :size="13" /></template>
           编辑 JSON
         </n-button>
-        <n-button size="small" type="error" :disabled="!context" @click="doClear">清空</n-button>
+        <n-button size="small" type="error" :disabled="!context" @click="doClear">
+          <template #icon><component :is="Trash2" :size="13" /></template>
+          清空
+        </n-button>
       </div>
     </div>
 
@@ -147,7 +150,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, reactive } from 'vue'
-import { RefreshCw, Copy, Layers, Pencil, Inbox, X, Plus, LayoutGrid, Database } from '@lucide/vue'
+import {Trash2,  RefreshCw, Copy, Layers, Pencil, Inbox, X, Plus, LayoutGrid, Database } from '@lucide/vue'
 import { NButton, NTag, NModal, NForm, NFormItem, NInput, NSpin, useMessage, useDialog } from 'naive-ui'
 import { getContext, setContext, getDicts, createWorkspace } from '@/api/alfred'
 import { makeFetchItems } from '@/utils/dict'

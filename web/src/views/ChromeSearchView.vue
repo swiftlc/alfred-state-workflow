@@ -6,7 +6,10 @@
       <n-tab-pane name="blacklist" tab="黑名单">
         <div class="flex gap-2 mb-3">
           <n-input v-model:value="blInput" placeholder="匹配串（url 或 title 含即命中）" size="small" />
-          <n-button size="small" type="primary" @click="addBlacklist">添加</n-button>
+          <n-button size="small" type="primary" @click="addBlacklist">
+            <template #icon><component :is="Plus" :size="13" /></template>
+            添加
+          </n-button>
         </div>
         <n-data-table :columns="blCols" :data="blacklist" :loading="loading" :bordered="false" :max-height="tableMaxHeight" size="small" />
       </n-tab-pane>
@@ -45,7 +48,7 @@
 
 <script setup lang="ts">
 import { ref, h, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
-import { Trash2, GripVertical } from '@lucide/vue'
+import { Trash2, GripVertical, Plus } from '@lucide/vue'
 import { NTabs, NTabPane, NDataTable, NInput, NButton, NModal, NForm, NFormItem, NSelect, NSwitch, NTag, NTooltip, useMessage, useDialog } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import Sortable from 'sortablejs'

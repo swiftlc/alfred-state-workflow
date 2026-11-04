@@ -16,7 +16,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, h } from 'vue'
-import { Trash2, Bookmark } from '@lucide/vue'
+import { Trash2, Bookmark, ArrowRightLeft } from '@lucide/vue'
 import { NDataTable, NSpace, NButton, useMessage, useDialog } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import { getWorkspaces, deleteWorkspace, setContext, patchWorkspaceData, renameWorkspace, setDefaultWorkspace } from '@/api/alfred'
@@ -125,7 +125,7 @@ const columns: DataTableColumns<Workspace> = [
         h(NButton, {
           size: 'tiny', ghost: true,
           onClick: () => doApplyContext(row),
-        }, { default: () => '应用上下文' }),
+        }, { icon: () => h(ArrowRightLeft, { size: 12 }), default: () => '应用上下文' }),
         h(NButton, {
           size: 'tiny', ghost: true, type: 'error',
           onClick: () => doDelete(row),

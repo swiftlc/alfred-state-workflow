@@ -19,7 +19,10 @@
             <span v-if="fromCache" class="text-[11px] text-slate-300" title="来自缓存，点刷新重新拉取">缓存</span>
             <span class="text-xs text-slate-400">{{ tasks.length }} 个任务</span>
           </template>
-          <n-button size="tiny" :disabled="!appkeyInput || loading" ghost @click="refreshTasks">刷新</n-button>
+          <n-button size="tiny" :disabled="!appkeyInput || loading" ghost @click="refreshTasks">
+              <template #icon><component :is="RefreshCw" :size="13" /></template>
+              刷新
+            </n-button>
         </div>
       </div>
 
@@ -444,7 +447,7 @@
 
 <script setup lang="ts">
 import { ref, computed, h, watch, reactive } from 'vue'
-import { Clock, User, Timer, CheckCircle2, XCircle, Code2, Copy } from '@lucide/vue'
+import {RefreshCw,  Clock, User, Timer, CheckCircle2, XCircle, Code2, Copy } from '@lucide/vue'
 import {
   NDataTable, NInput, NPagination, NButton, NSpin,
   NDrawer, NDrawerContent, NTabs, NTabPane, useMessage,

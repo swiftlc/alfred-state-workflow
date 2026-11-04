@@ -16,7 +16,10 @@
             · 更新于 {{ formatTime(savedAt) }}
           </span>
         </template>
-        <n-button size="small" :loading="loading" :disabled="loading" @click="refresh">刷新</n-button>
+        <n-button size="small" :loading="loading" :disabled="loading" @click="refresh">
+            <template #icon><component :is="RefreshCw" :size="13" /></template>
+            刷新
+          </n-button>
       </div>
     </div>
 
@@ -188,6 +191,7 @@
 </template>
 
 <script setup lang="ts">
+import { RefreshCw } from '@lucide/vue'
 defineOptions({ name: 'ShepherdView' })
 
 import { ref, computed, watch, onMounted, h, reactive } from 'vue'
