@@ -68,6 +68,18 @@ export const getDictMeta    = (key: string) => get<Record<string, { pinned: bool
 export const updateDictItemDescription = (itemKey: string, description: string) =>
   put<null>('/dict-meta/description', { key: itemKey, description })
 
+// ─── 远程字典源 ─────────────────────────────────────────────────────────────
+export interface RemoteSwimlaneItem {
+  name: string
+  value: string
+  description: string
+  deliveryStatus: number
+  stackUuid: string
+}
+export const getRemoteSwimlanes   = ()                        => get<RemoteSwimlaneItem[]>('/dicts/swimlane/remote')
+export const searchRemoteTenants  = (q: string)               => get<Array<{ name: string; value: string }>>(`/dicts/tenant/remote?q=${encodeURIComponent(q)}`)
+export const getRemoteAppkeys     = (all: boolean)            => get<Array<{ id: string; name: string; value: string; disabled: boolean }>>(`/dicts/appkey/remote${all ? '?all=1' : ''}`)
+
 // ─── History ──────────────────────────────────────────────────────────────────
 export const getHistory       = ()           => get<HistoryItem[]>('/history')
 export const deleteHistory    = (id: string) => del<null>(`/history/${id}`)

@@ -15,23 +15,12 @@
 
 import CacheManager from '../core/CacheManager';
 import {http} from '../core/HttpClient';
+import {iGet} from '../core/internalHttp';
 import type {DictCategory, DictItem, ContextData} from '../types';
 import {PROXY_BASE_URL} from '../config/features';
-import {MIS_USERNAME, OCTO_BASE_URL, FIELD_TOPIC_ID, MAFKA_BASE_URL, MAFKA_HEADERS} from '../config/constants';
+import {FIELD_TOPIC_ID, MAFKA_BASE_URL, MAFKA_HEADERS} from '../config/constants';
 
 const DEFAULT_CACHE_TTL = 0; // 永不过期，用户主动刷新
-
-// ─── appkey 专用类型（仅此文件使用） ────────────────────────────────────────────
-
-interface OctoAppsResponse {
-  success: boolean;
-  code: number;
-  msg: string | null;
-  data: string[];
-}
-
-const APPKEY_DEST_URL =
-  `${OCTO_BASE_URL}/api/octo/v2/common/apps?mis=${MIS_USERNAME}`;
 
 // ─── mafka 接口类型 ────────────────────────────────────────────────────────────
 
@@ -86,12 +75,12 @@ const DICTS: DictCategory[] = [
     readonly: true,
     allowDescriptionEdit: false,
     // 抛出异常 → getDictionaryItems 不缓存，下次进来继续重试
+    // 走本地 proxy-server 的 /api/alfred/dicts/appkey/remote：后端拉 Octo 全量并剔除 console 里禁用的 appkey
     fetchItems: async () => {
-      const response = await http.proxy<OctoAppsResponse>('GET', APPKEY_DEST_URL);
-      if (response && response.success && Array.isArray(response.data)) {
-        return response.data.map((appkey) => ({ id: appkey, name: appkey, value: appkey }));
-      }
-      return [];
+      const items = await iGet<Array<{ id: string; name: string; value: string }>>(
+        '/api/alfred/dicts/appkey/remote'
+      );
+      return Array.isArray(items) ? items.map((item) => ({ id: item.id, name: item.name, value: item.value })) : [];
     },
   },
   {

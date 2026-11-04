@@ -1,8 +1,6 @@
 import type { DictItem } from '@/types'
 
 // ─── 与 alfred-workflow constants.ts 保持一致 ────────────────────────────────
-const MIS_USERNAME  = 'liucheng58'
-const OCTO_BASE_URL = 'https://octo.mws-test.sankuai.com'
 const MAFKA_BASE_URL = 'https://mafka.mws-test.sankuai.com'
 
 async function proxyGet<T>(destUrl: string, extraHeaders: Record<string, string> = {}): Promise<T> {
@@ -25,13 +23,14 @@ export const READONLY_DICTS: ReadonlyDictConfig[] = [
     name:     'Appkey',
     cacheTtl: 7 * 24 * 60 * 60 * 1000,
     fetchItems: async () => {
-      const data = await proxyGet<{ success: boolean; data: string[] }>(
-        `${OCTO_BASE_URL}/api/octo/v2/common/apps?mis=${MIS_USERNAME}`
-      )
-      if (data?.success && Array.isArray(data.data)) {
-        return data.data.map(a => ({ id: a, name: a, value: a, description: '', pinned: false, lastUsedAt: 0 }))
-      }
-      return []
+      // 走后端 /api/alfred/dicts/appkey/remote?all=1：全量展示并带 disabled 标记，页内可切换禁用
+      const res = await fetch('/api/alfred/dicts/appkey/remote?all=1')
+      const json = await res.json()
+      if (json.code !== 0) throw new Error(json.msg ?? 'appkey 拉取失败')
+      return (json.data as Array<{ id: string; name: string; value: string; disabled: boolean }>).map(a => ({
+        id: a.id, name: a.name, value: a.value, description: a.disabled ? '已禁用' : '',
+        pinned: false, lastUsedAt: 0, disabled: a.disabled,
+      }))
     },
   },
   {
