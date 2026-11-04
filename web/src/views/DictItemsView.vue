@@ -3,14 +3,9 @@
     <!-- 页头 -->
     <n-page-header :title="dictName" @back="router.back()">
       <template #extra>
-        <n-space size="small">
-          <n-button v-if="key === 'swimlane'" size="small" :loading="sync.loading" @click="openSyncModal">
-            ⇅ 从 FSD 同步
-          </n-button>
-          <n-button v-if="!isReadonly" type="primary" size="small" @click="openAddModal">
-            + 新增条目
-          </n-button>
-        </n-space>
+        <n-button v-if="!isReadonly" type="primary" size="small" @click="openAddModal">
+          + 新增条目
+        </n-button>
       </template>
     </n-page-header>
 
@@ -88,41 +83,6 @@
         </n-form-item>
       </n-form>
     </n-modal>
-
-    <!-- 泳道同步 Modal -->
-    <n-modal v-model:show="sync.show" preset="dialog" title="从 FSD 同步泳道"
-             positive-text="同步选中项" negative-text="取消"
-             :positive-loading="sync.loading"
-             @positive-click="submitSync">
-      <div v-if="!sync.loading && sync.diff.new.length === 0 && sync.diff.updated.length === 0"
-           style="padding: 12px 0; color: #9ca3af">
-        本地字典已是最新（无新增 / 无更新）。
-      </div>
-      <template v-else>
-        <p v-if="sync.diff.new.length" style="margin: 8px 0 4px; font-weight: 600">
-          新增 {{ sync.diff.new.length }} 条
-        </p>
-        <n-checkbox
-          v-for="entry in sync.diff.new"
-          :key="entry.value"
-          :checked="sync.selected.has(entry.value)"
-          :label="`${entry.name} (${entry.value})`"
-          style="display: block; margin: 2px 0"
-          @update:checked="(v: boolean) => toggleSyncSelect(entry.value, v)"
-        />
-        <p v-if="sync.diff.updated.length" style="margin: 12px 0 4px; font-weight: 600">
-          名称有变化 {{ sync.diff.updated.length }} 条
-        </p>
-        <n-checkbox
-          v-for="entry in sync.diff.updated"
-          :key="entry.value"
-          :checked="sync.selected.has(entry.value)"
-          :label="`${entry.name} (${entry.value})`"
-          style="display: block; margin: 2px 0"
-          @update:checked="(v: boolean) => toggleSyncSelect(entry.value, v)"
-        />
-      </template>
-    </n-modal>
   </div>
 </template>
 
@@ -133,13 +93,13 @@ import { matchQuery } from '@/utils/search'
 import { useRoute, useRouter } from 'vue-router'
 import {
   NPageHeader, NDataTable, NInput, NButton, NModal, NForm,
-  NFormItem, NSpace, NCheckbox, useMessage, useDialog,
+  NFormItem, NSpace, useMessage, useDialog,
 } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import {
   getDicts, getDictItems, createDictItem, updateDictItem,
   deleteDictItem, toggleDictPin, getDictMeta, updateDictItemDescription,
-  getRemoteSwimlanes, searchRemoteTenants,
+  searchRemoteTenants,
 } from '@/api/alfred'
 import { READONLY_DICTS } from '@/config/dicts'
 import type { DictMeta, DictItem } from '@/types'
@@ -311,65 +271,6 @@ function doDelete(item: DictItem) {
       }
     },
   })
-}
-
-// ─── 泳道一键同步（FSD 交付列表 → diff → 手动勾选落库）────────────────────────
-const sync = reactive({
-  show: false,
-  loading: false,
-  diff: { new: [] as Array<{ name: string; value: string; description: string }>, updated: [] as Array<{ name: string; value: string; description: string }> },
-  selected: new Set<string>(),
-})
-
-function toggleSyncSelect(value: string, checked: boolean) {
-  if (checked) sync.selected.add(value)
-  else sync.selected.delete(value)
-}
-
-async function openSyncModal() {
-  sync.show = true
-  sync.loading = true
-  sync.selected = new Set()
-  try {
-    const [remote, local] = await Promise.all([getRemoteSwimlanes(), getDictItems('swimlane')])
-    const localByValue = new Map(local.map(i => [i.value, i]))
-    sync.diff.new = remote.filter(r => !localByValue.has(r.value))
-      .map(r => ({ name: r.name, value: r.value, description: r.description }))
-    sync.diff.updated = remote.filter(r => {
-      const existed = localByValue.get(r.value)
-      return existed && existed.name !== r.name
-    }).map(r => ({ name: r.name, value: r.value, description: r.description }))
-    sync.diff.new.forEach(e => sync.selected.add(e.value))
-    sync.diff.updated.forEach(e => sync.selected.add(e.value))
-  } catch (e) {
-    message.error((e as Error).message || 'FSD 泳道拉取失败')
-    sync.show = false
-  } finally {
-    sync.loading = false
-  }
-}
-
-async function submitSync() {
-  if (sync.selected.size === 0) { message.info('未选择任何条目'); return false }
-  sync.loading = true
-  try {
-    const entries = [...sync.diff.new, ...sync.diff.updated]
-      .filter(e => sync.selected.has(e.value))
-    for (const entry of entries) {
-      await createDictItem('swimlane', {
-        name: entry.name,
-        value: entry.value,
-        description: entry.description,
-      })
-    }
-    message.success(`已同步 ${entries.length} 条`)
-    await loadItems()
-  } catch (e) {
-    message.error((e as Error).message || '同步失败')
-    return false
-  } finally {
-    sync.loading = false
-  }
 }
 
 // ─── 表格列定义 ────────────────────────────────────────────────────────────────
