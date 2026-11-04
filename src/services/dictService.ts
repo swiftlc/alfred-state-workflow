@@ -15,7 +15,6 @@
 
 import CacheManager from '../core/CacheManager';
 import {http} from '../core/HttpClient';
-import {iGet} from '../core/internalHttp';
 import type {DictCategory, DictItem, ContextData} from '../types';
 import {PROXY_BASE_URL} from '../config/features';
 import {FIELD_TOPIC_ID, MAFKA_BASE_URL, MAFKA_HEADERS} from '../config/constants';
@@ -72,16 +71,6 @@ const DICTS: DictCategory[] = [
     key: 'appkey',
     name: 'appkey',
     copyValue: 'value',
-    readonly: true,
-    allowDescriptionEdit: false,
-    // 抛出异常 → getDictionaryItems 不缓存，下次进来继续重试
-    // 走本地 proxy-server 的 /api/alfred/dicts/appkey/remote：后端拉 Octo 全量并剔除 console 里禁用的 appkey
-    fetchItems: async () => {
-      const items = await iGet<Array<{ id: string; name: string; value: string }>>(
-        '/api/alfred/dicts/appkey/remote'
-      );
-      return Array.isArray(items) ? items.map((item) => ({ id: item.id, name: item.name, value: item.value })) : [];
-    },
   },
   {
     key: 'kafka_topic',

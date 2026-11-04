@@ -19,21 +19,6 @@ export interface ReadonlyDictConfig {
 
 export const READONLY_DICTS: ReadonlyDictConfig[] = [
   {
-    key:      'appkey',
-    name:     'Appkey',
-    cacheTtl: 7 * 24 * 60 * 60 * 1000,
-    fetchItems: async () => {
-      // 走后端 /api/alfred/dicts/appkey/remote?all=1：全量展示并带 disabled 标记，页内可切换禁用
-      const res = await fetch('/api/alfred/dicts/appkey/remote?all=1')
-      const json = await res.json()
-      if (json.code !== 0) throw new Error(json.msg ?? 'appkey 拉取失败')
-      return (json.data as Array<{ id: string; name: string; value: string; disabled: boolean }>).map(a => ({
-        id: a.id, name: a.name, value: a.value, description: a.disabled ? '已禁用' : '',
-        pinned: false, lastUsedAt: 0, disabled: a.disabled,
-      }))
-    },
-  },
-  {
     key:      'kafka_topic',
     name:     'Kafka Topic',
     cacheTtl: 24 * 60 * 60 * 1000,

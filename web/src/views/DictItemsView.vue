@@ -25,7 +25,7 @@
       :bordered="false"
       :single-line="false"
       size="small"
-      :row-class-name="(row: DictItem) => row.pinned || (row as any).disabled ? 'pinned-row' : ''"
+      :row-class-name="(row: DictItem) => row.pinned ? 'pinned-row' : ''"
     />
 
     <!-- 编辑描述 Modal -->
@@ -104,8 +104,6 @@ import {
 import { READONLY_DICTS } from '@/config/dicts'
 import type { DictMeta, DictItem } from '@/types'
 
-type AnyItem = DictItem & { disabled?: boolean }
-
 const route   = useRoute()
 const router  = useRouter()
 const message = useMessage()
@@ -113,7 +111,7 @@ const dialog  = useDialog()
 
 const key       = computed(() => route.params.key as string)
 const loading   = ref(false)
-const items     = ref<AnyItem[]>([])
+const items     = ref<DictItem[]>([])
 const dictMeta  = ref<DictMeta | null>(null)
 const searchText = ref('')
 
@@ -138,28 +136,6 @@ async function doTogglePin(item: DictItem) {
     return b.lastUsedAt - a.lastUsedAt
   })
   message.success(pinned ? '已置顶' : '已取消置顶')
-}
-
-// ─── appkey 禁用切换（readonly 字典专属能力）──────────────────────────────────
-async function toggleAppkeyDisabled(item: AnyItem) {
-  try {
-    if (item.disabled) {
-      // 启用：从禁用名单删除（按 value 找到名单条目 id）
-      const disabledList = await getDictItems('appkey_disabled')
-      const entry = disabledList.find(d => d.value === item.value)
-      if (entry) await deleteDictItem('appkey_disabled', entry.id)
-      item.disabled = false
-      if (item.description === '已禁用') item.description = ''
-      message.success(`已启用 ${item.name}`)
-    } else {
-      await createDictItem('appkey_disabled', { name: item.name, value: item.value })
-      item.disabled = true
-      item.description = '已禁用'
-      message.success(`已禁用 ${item.name}（Alfred 端将不再展示）`)
-    }
-  } catch (e) {
-    message.error((e as Error).message || '操作失败')
-  }
 }
 
 // ─── 编辑 Modal ───────────────────────────────────────────────────────────────
@@ -274,7 +250,7 @@ function doDelete(item: DictItem) {
 }
 
 // ─── 表格列定义 ────────────────────────────────────────────────────────────────
-const columns = computed<DataTableColumns<AnyItem>>(() => [
+const columns = computed<DataTableColumns<DictItem>>(() => [
   {
     title: '',
     key: 'pin',
@@ -285,14 +261,7 @@ const columns = computed<DataTableColumns<AnyItem>>(() => [
       onClick: () => doTogglePin(row),
     }, [h(Pin, { size: 14 })]),
   },
-  {
-    title: 'Name',
-    key: 'name',
-    ellipsis: { tooltip: true },
-    render: (row) => row.disabled
-      ? h('span', { style: 'opacity:0.4; text-decoration:line-through' }, row.name)
-      : row.name,
-  },
+  { title: 'Name', key: 'name', ellipsis: { tooltip: true } },
   { title: 'Value', key: 'value', ellipsis: { tooltip: true } },
   {
     title: '描述',
@@ -311,14 +280,10 @@ const columns = computed<DataTableColumns<AnyItem>>(() => [
   {
     title: '操作',
     key: 'actions',
-    width: key.value === 'appkey' ? 200 : (isReadonly.value ? 100 : 160),
+    width: isReadonly.value ? 100 : 160,
     render: (row) => h(NSpace, { size: 'small' }, {
       default: () => [
         h(NButton, { size: 'tiny', ghost: true, onClick: () => openEditModal(row) }, { default: () => '编辑' }),
-        key.value === 'appkey' && h(NButton, {
-          size: 'tiny', ghost: true, type: row.disabled ? 'primary' : 'warning',
-          onClick: () => toggleAppkeyDisabled(row),
-        }, { default: () => row.disabled ? '启用' : '禁用' }),
         !isReadonly.value && h(NButton, {
           size: 'tiny', ghost: true, type: 'error',
           onClick: () => doDelete(row),

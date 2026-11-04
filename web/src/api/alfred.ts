@@ -70,7 +70,6 @@ export const updateDictItemDescription = (itemKey: string, description: string) 
 
 // ─── 远程字典源 ─────────────────────────────────────────────────────────────
 export const searchRemoteTenants  = (q: string)               => get<Array<{ name: string; value: string }>>(`/dicts/tenant/remote?q=${encodeURIComponent(q)}`)
-export const getRemoteAppkeys     = (all: boolean)            => get<Array<{ id: string; name: string; value: string; disabled: boolean }>>(`/dicts/appkey/remote${all ? '?all=1' : ''}`)
 
 // ─── History ──────────────────────────────────────────────────────────────────
 export const getHistory       = ()           => get<HistoryItem[]>('/history')
