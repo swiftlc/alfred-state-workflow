@@ -162,7 +162,7 @@ function initEditor() {
     fontSize:             12,
     lineNumbers:          props.compact ? 'off' : 'on',
     padding:              { top: 10, bottom: 10 },
-    renderOverviewRuler:  false,
+    overviewRulerLanes:   0,
     wordWrap:             'off',
     folding:              !props.compact,
     contextmenu:          !props.compact,
