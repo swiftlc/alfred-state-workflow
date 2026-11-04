@@ -50,7 +50,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, h } from 'vue'
 import { useRouter } from 'vue-router'
 import { NDataTable, NSpin, NInput } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
@@ -58,13 +58,13 @@ import { getDicts, getDictItems } from '@/api/alfred'
 import { READONLY_DICTS } from '@/config/dicts'
 import { matchQuery } from '@/utils/search'
 
-interface DictRow { key: string; name: string }
+interface DictRow { key: string; name: string; count: number }
 
 const router     = useRouter()
 const loading    = ref(false)
 const searchText = ref('')
 const editable   = ref<DictRow[]>([])
-const readonly   = ref<DictRow[]>(READONLY_DICTS.map(d => ({ key: d.key, name: d.name })))
+const readonly   = ref<DictRow[]>(READONLY_DICTS.map(d => ({ key: d.key, name: d.name, count: -1 })))
 
 const editableFiltered = computed(() => {
   const q = searchText.value.trim()
@@ -79,6 +79,14 @@ const readonlyFiltered = computed(() => {
 const columns: DataTableColumns<DictRow> = [
   { title: 'Key',  key: 'key',  width: 180 },
   { title: '名称', key: 'name' },
+  {
+    title: '条目数',
+    key: 'count',
+    width: 100,
+    render: (row) => row.count === 0
+      ? h('span', { style: 'color:#9ca3af' }, '0（空）')
+      : row.count > 0 ? String(row.count) : h('span', { style: 'opacity:0.3' }, '—'),
+  },
 ]
 
 function rowProps(row: DictRow) {
@@ -89,16 +97,15 @@ onMounted(async () => {
   loading.value = true
   try {
     const dicts = await getDicts()
-    // 条目数为 0 的字典不展示（如泳道——需求结束后 Cargo 回收，字典清空即隐藏）
-    const counted = await Promise.all(dicts.map(async d => {
+    // 拉每个字典的条目数用于展示；0 条仍展示（否则没有入口新增），拉取失败显示 —
+    editable.value = await Promise.all(dicts.map(async d => {
       try {
         const items = await getDictItems(d.key)
-        return { dict: d, count: items.length }
+        return { key: d.key, name: d.name, count: items.length }
       } catch {
-        return { dict: d, count: -1 } // 拉取失败时保留展示，避免误隐藏
+        return { key: d.key, name: d.name, count: -1 }
       }
     }))
-    editable.value = counted.filter(c => c.count !== 0).map(c => c.dict)
   } finally { loading.value = false }
 })
 </script>
