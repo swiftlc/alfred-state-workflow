@@ -1,9 +1,13 @@
 <template>
   <div>
     <!-- 页头 -->
-    <div class="flex items-center justify-between mb-5">
-      <div class="spec-eyebrow mb-1.5">CONTEXT / 会话上下文</div>
-      <h1 class="text-lg font-semibold text-slate-800 tracking-tight">当前上下文</h1>
+    <div class="flex items-end justify-between mb-5">
+      <div>
+        <div>
+          <div class="spec-eyebrow mb-1.5">CONTEXT / 会话上下文</div>
+          <h1 class="text-lg font-semibold text-slate-800 tracking-tight">当前上下文</h1>
+        </div>
+      </div>
       <div class="flex items-center gap-2">
         <n-button size="small" :loading="loading" @click="loadContext">
           <template #icon><component :is="RefreshCw" :size="13" /></template>

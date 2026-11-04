@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div class="flex items-center justify-between mb-4">
+    <div class="flex items-end justify-between mb-4">
       <div>
         <div class="spec-eyebrow mb-1.5">DICTIONARIES / 本地维护</div>
         <h1 class="text-lg font-semibold tracking-tight" style="color: var(--color-text)">字典管理</h1>

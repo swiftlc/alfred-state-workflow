@@ -1,8 +1,10 @@
 <template>
   <div class="flex flex-col overflow-hidden" style="height: 100%">
-    <div class="flex items-center justify-between mb-5 shrink-0">
-      <div class="spec-eyebrow mb-1.5">SENSING / 环境嗅探</div>
-      <h1 class="text-lg font-semibold text-slate-800 tracking-tight">环境嗅探</h1>
+    <div class="flex items-end justify-between mb-5 shrink-0">
+      <div>
+        <div class="spec-eyebrow mb-1.5">SENSING / 环境嗅探</div>
+        <h1 class="text-lg font-semibold text-slate-800 tracking-tight">环境嗅探</h1>
+      </div>
       <div class="flex items-center gap-3">
         <span class="flex items-center gap-1.5 text-xs text-slate-400">
           <span :class="['inline-block w-2 h-2 rounded-full transition-colors', pollingDotClass]" />

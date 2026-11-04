@@ -4,9 +4,11 @@
 
     <!-- ── 标题行 ── -->
     <div class="shrink-0 mb-4">
-      <div class="flex items-center justify-between mb-3">
-        <div class="spec-eyebrow mb-1.5">MAFKA / 消息队列</div>
-        <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Mafka</h1>
+      <div class="flex items-end justify-between mb-3">
+        <div>
+          <div class="spec-eyebrow mb-1.5">MAFKA / 消息队列</div>
+          <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Mafka</h1>
+        </div>
         <div class="flex items-center gap-2">
           <span v-if="subLoading" class="flex items-center gap-1.5 text-xs text-slate-400">
             <n-spin :size="12" />加载订阅…

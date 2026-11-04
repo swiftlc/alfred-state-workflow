@@ -1,8 +1,10 @@
 <template>
   <div class="flex flex-col overflow-hidden" style="height: 100%">
-    <div class="flex items-center justify-between mb-5 shrink-0">
-      <div class="spec-eyebrow mb-1.5">LION / 动态配置</div>
-      <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Lion 动态配置</h1>
+    <div class="flex items-end justify-between mb-5 shrink-0">
+      <div>
+        <div class="spec-eyebrow mb-1.5">LION / 动态配置</div>
+        <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Lion 动态配置</h1>
+      </div>
     </div>
 
     <!-- 搜索栏 -->

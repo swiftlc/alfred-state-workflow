@@ -4,9 +4,11 @@
 
     <!-- ── 标题行 ── -->
     <div class="shrink-0 mb-4">
-      <div class="flex items-center justify-between mb-3">
-        <div class="spec-eyebrow mb-1.5">CRANE / 定时任务</div>
-        <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Crane 定时任务</h1>
+      <div class="flex items-end justify-between mb-3">
+        <div>
+          <div class="spec-eyebrow mb-1.5">CRANE / 定时任务</div>
+          <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Crane 定时任务</h1>
+        </div>
         <div class="flex items-center gap-2">
           <span v-if="loading" class="flex items-center gap-1.5 text-[11.5px] font-medium px-2.5 py-1 rounded-full"
                 style="background:#f1f5f9;color:#64748b">

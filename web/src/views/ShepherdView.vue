@@ -1,8 +1,10 @@
 <template>
   <div class="flex flex-col" style="height: calc(100vh - 80px)">
-    <div class="flex items-center justify-between mb-5 shrink-0">
-      <div class="spec-eyebrow mb-1.5">SHEPHERD / 网关接口</div>
-      <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Shepherd 接口</h1>
+    <div class="flex items-end justify-between mb-5 shrink-0">
+      <div>
+        <div class="spec-eyebrow mb-1.5">SHEPHERD / 网关接口</div>
+        <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Shepherd 接口</h1>
+      </div>
       <div class="flex items-center gap-2">
         <span v-if="loading" class="flex items-center gap-1.5 text-xs text-slate-400">
           <n-spin size="small" />

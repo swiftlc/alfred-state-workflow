@@ -1,8 +1,10 @@
 <template>
   <div class="shrink-0 mb-4">
-    <div class="flex items-center justify-between mb-3">
-      <div class="spec-eyebrow mb-1.5">OCTO / RPC 调试</div>
-      <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Octo RPC</h1>
+    <div class="flex items-end justify-between mb-3">
+      <div>
+        <div class="spec-eyebrow mb-1.5">OCTO / RPC 调试</div>
+        <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Octo RPC</h1>
+      </div>
       <div class="flex items-center gap-2">
         <!-- ✦ 加载进度：两个步骤明确展示 -->
         <span v-if="nodesLoading || methodsLoading"

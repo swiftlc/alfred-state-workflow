@@ -2,9 +2,11 @@
   <div class="flex flex-col overflow-hidden" style="height:100%">
 
     <!-- 顶栏 -->
-    <div class="flex items-center mb-4 shrink-0 gap-2">
-      <div class="spec-eyebrow mb-1.5">PLAYGROUND / 低代码画布</div>
-      <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Playground</h1>
+    <div class="flex items-end mb-4 shrink-0 gap-2">
+      <div>
+        <div class="spec-eyebrow mb-1.5">PLAYGROUND / 低代码画布</div>
+        <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Playground</h1>
+      </div>
 
       <div class="flex-1" />
 
