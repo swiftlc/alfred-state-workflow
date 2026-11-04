@@ -145,7 +145,6 @@ import { ref, computed, onMounted, reactive } from 'vue'
 import { RefreshCw, Copy, Layers, Pencil, Inbox, X, Plus, LayoutGrid, Database } from '@lucide/vue'
 import { NButton, NTag, NModal, NForm, NFormItem, NInput, NSpin, useMessage, useDialog } from 'naive-ui'
 import { getContext, setContext, getDicts, createWorkspace } from '@/api/alfred'
-import { READONLY_DICTS } from '@/config/dicts'
 import { makeFetchItems } from '@/utils/dict'
 import DictPicker from '@/components/DictPicker.vue'
 import type { Context, ContextDataItem, DictItem } from '@/types'
@@ -162,8 +161,6 @@ const contextKeys = computed(() =>
 
 // ─── 字典名称映射 ─────────────────────────────────────────────────────────────
 const dictNameMap = ref<Record<string, string>>({})
-
-READONLY_DICTS.forEach(d => { dictNameMap.value[d.key] = d.name })
 
 function dictNameOf(key: string) {
   return dictNameMap.value[key] ?? key
@@ -189,10 +186,7 @@ async function ensureDicts() {
   if (allDicts.value.length) return
   const editableDicts = await getDicts()
   editableDicts.forEach(d => { dictNameMap.value[d.key] = d.name })
-  allDicts.value = [
-    ...READONLY_DICTS.map(d => ({ key: d.key, name: d.name })),
-    ...editableDicts.map(d => ({ key: d.key, name: d.name })),
-  ]
+  allDicts.value = editableDicts.map(d => ({ key: d.key, name: d.name }))
 }
 
 // ─── 分类选择器 ───────────────────────────────────────────────────────────────

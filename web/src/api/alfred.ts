@@ -57,6 +57,7 @@ const del  = <T>(path: string)                  => request<T>('DELETE', path)
 
 // ─── Dicts ────────────────────────────────────────────────────────────────────
 export const getDicts       = ()                    => get<DictMeta[]>('/dicts')
+export const createDictCategory = (key: string, name: string) => post<{ key: string }>('/dicts', { key, name })
 export const getDictItems   = (key: string)         => get<DictItem[]>(`/dicts/${key}/items`)
 export const createDictItem = (key: string, body: { name: string; value?: string; description?: string }) =>
   post<{ id: string }>(`/dicts/${key}/items`, body)

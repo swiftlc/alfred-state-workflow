@@ -74,7 +74,6 @@ import { NDropdown, NModal, NCheckbox, NButton, useMessage } from 'naive-ui'
 import type { DropdownOption } from 'naive-ui'
 import { Layers, Check, Pencil, Copy, Files, Zap } from '@lucide/vue'
 import DictPicker from '@/components/DictPicker.vue'
-import { READONLY_DICTS } from '@/config/dicts'
 import { makeFetchItems } from '@/utils/dict'
 import { KEY_CONFIGS } from '@/config/contextKeyConfig'
 import type { ContextDataItem, DictItem } from '@/types'
@@ -95,11 +94,8 @@ const message = useMessage()
 
 // ─── 字典名称 ─────────────────────────────────────────────────────────────────
 
-const roNameMap: Record<string, string> = Object.fromEntries(
-  READONLY_DICTS.map(d => [d.key, d.name])
-)
 function dictNameOf(key: string) {
-  return roNameMap[key] ?? key
+  return key
 }
 
 // ─── tag 列表 ─────────────────────────────────────────────────────────────────

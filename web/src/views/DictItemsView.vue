@@ -3,7 +3,7 @@
     <!-- 页头 -->
     <n-page-header :title="dictName" @back="router.back()">
       <template #extra>
-        <n-button v-if="!isReadonly" type="primary" size="small" @click="openAddModal">
+        <n-button type="primary" size="small" @click="openAddModal">
           + 新增条目
         </n-button>
       </template>
@@ -35,10 +35,10 @@
              @positive-click="submitEdit">
       <n-form style="margin-top: 12px">
         <n-form-item label="Name">
-          <n-input v-model:value="editModal.name" :disabled="isReadonly" />
+          <n-input v-model:value="editModal.name" />
         </n-form-item>
         <n-form-item label="Value">
-          <n-input v-model:value="editModal.value" :disabled="isReadonly" />
+          <n-input v-model:value="editModal.value" />
         </n-form-item>
         <n-form-item label="描述">
           <n-input v-model:value="editModal.description" type="textarea" :rows="3" />
@@ -98,10 +98,9 @@ import {
 import type { DataTableColumns } from 'naive-ui'
 import {
   getDicts, getDictItems, createDictItem, updateDictItem,
-  deleteDictItem, toggleDictPin, getDictMeta, updateDictItemDescription,
+  deleteDictItem, toggleDictPin,
   searchRemoteTenants,
 } from '@/api/alfred'
-import { READONLY_DICTS } from '@/config/dicts'
 import type { DictMeta, DictItem } from '@/types'
 
 const route   = useRoute()
@@ -116,7 +115,6 @@ const dictMeta  = ref<DictMeta | null>(null)
 const searchText = ref('')
 
 const dictName   = computed(() => dictMeta.value?.name ?? key.value)
-const isReadonly = computed(() => READONLY_DICTS.some(d => d.key === key.value))
 
 
 const filteredItems = computed(() => {
@@ -155,19 +153,13 @@ function openEditModal(item: DictItem) {
 async function submitEdit() {
   editModal.loading = true
   try {
-    if (isReadonly.value) {
-      await updateDictItemDescription(`${key.value}:${editModal.id}`, editModal.description)
-      const item = items.value.find(i => i.id === editModal.id)
-      if (item) item.description = editModal.description
-    } else {
-      await updateDictItem(key.value, editModal.id, {
-        name: editModal.name,
-        value: editModal.value,
-        description: editModal.description,
-      })
-      const item = items.value.find(i => i.id === editModal.id)
-      if (item) Object.assign(item, { name: editModal.name, value: editModal.value, description: editModal.description })
-    }
+    await updateDictItem(key.value, editModal.id, {
+      name: editModal.name,
+      value: editModal.value,
+      description: editModal.description,
+    })
+    const item = items.value.find(i => i.id === editModal.id)
+    if (item) Object.assign(item, { name: editModal.name, value: editModal.value, description: editModal.description })
     message.success('已保存')
   } catch (e) {
     message.error((e as Error).message || '保存失败')
@@ -280,11 +272,11 @@ const columns = computed<DataTableColumns<DictItem>>(() => [
   {
     title: '操作',
     key: 'actions',
-    width: isReadonly.value ? 100 : 160,
+    width: 160,
     render: (row) => h(NSpace, { size: 'small' }, {
       default: () => [
         h(NButton, { size: 'tiny', ghost: true, onClick: () => openEditModal(row) }, { default: () => '编辑' }),
-        !isReadonly.value && h(NButton, {
+        h(NButton, {
           size: 'tiny', ghost: true, type: 'error',
           onClick: () => doDelete(row),
         }, { default: () => '删除' }),
@@ -301,31 +293,9 @@ async function loadItems() {
 }
 
 onMounted(async () => {
-  const readonlyConfig = READONLY_DICTS.find(d => d.key === key.value)
-  if (readonlyConfig) {
-    dictMeta.value = { key: readonlyConfig.key, name: readonlyConfig.name }
-    loading.value = true
-    try {
-      const [fetchedItems, meta] = await Promise.all([
-        readonlyConfig.fetchItems(),
-        getDictMeta(key.value),
-      ])
-      items.value = fetchedItems.map(item => ({
-        ...item,
-        pinned:      meta[item.id]?.pinned ?? false,
-        lastUsedAt:  meta[item.id]?.lastUsedAt ?? 0,
-        description: meta[item.id]?.description || item.description,
-      }))
-      items.value.sort((a, b) => {
-        if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
-        return b.lastUsedAt - a.lastUsedAt
-      })
-    } finally { loading.value = false }
-  } else {
-    const allDicts = await getDicts()
-    dictMeta.value = allDicts.find(d => d.key === key.value) ?? null
-    await loadItems()
-  }
+  const allDicts = await getDicts()
+  dictMeta.value = allDicts.find(d => d.key === key.value) ?? null
+  await loadItems()
 })
 </script>
 

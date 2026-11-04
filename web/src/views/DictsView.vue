@@ -2,36 +2,23 @@
   <div>
     <div class="flex items-center justify-between mb-4">
       <h1 class="text-lg font-semibold text-slate-800 tracking-tight">字典管理</h1>
-      <n-input
-        v-model:value="searchText"
-        placeholder="搜索 Key / 名称…"
-        clearable
-        size="small"
-        style="width:220px"
-      />
+      <div class="flex items-center gap-2">
+        <n-button size="small" @click="openAddCategoryModal">+ 新增分类</n-button>
+        <n-input
+          v-model:value="searchText"
+          placeholder="搜索 Key / 名称…"
+          clearable
+          size="small"
+          style="width:220px"
+        />
+      </div>
     </div>
 
     <n-spin :show="loading">
-      <!-- 可编辑字典 -->
-      <template v-if="editableFiltered.length">
-        <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 px-1">可编辑</div>
+      <template v-if="dictsFiltered.length">
         <n-data-table
           :columns="columns"
-          :data="editableFiltered"
-          :bordered="false"
-          :single-line="false"
-          :row-props="rowProps"
-          size="small"
-          style="cursor:pointer;margin-bottom:20px"
-        />
-      </template>
-
-      <!-- 只读字典 -->
-      <template v-if="readonlyFiltered.length">
-        <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 px-1">只读</div>
-        <n-data-table
-          :columns="columns"
-          :data="readonlyFiltered"
+          :data="dictsFiltered"
           :bordered="false"
           :single-line="false"
           :row-props="rowProps"
@@ -41,39 +28,48 @@
       </template>
 
       <!-- 无结果 -->
-      <div v-if="!loading && !editableFiltered.length && !readonlyFiltered.length"
+      <div v-if="!loading && !dictsFiltered.length"
            class="text-center text-slate-400 text-sm py-12">
         未找到「{{ searchText }}」
       </div>
     </n-spin>
+
+    <!-- 新增分类 Modal -->
+    <n-modal v-model:show="addCategory.show" preset="dialog" title="新增字典分类"
+             positive-text="创建" negative-text="取消"
+             :positive-loading="addCategory.loading"
+             @positive-click="submitAddCategory">
+      <n-form style="margin-top: 12px">
+        <n-form-item label="Key *">
+          <n-input v-model:value="addCategory.key" placeholder="小写字母开头，仅字母/数字/下划线，如 kafka_topic" />
+        </n-form-item>
+        <n-form-item label="显示名">
+          <n-input v-model:value="addCategory.name" placeholder="如 Kafka Topic（默认同 Key）" />
+        </n-form-item>
+      </n-form>
+    </n-modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, h } from 'vue'
+import { ref, computed, onMounted, h, reactive } from 'vue'
 import { useRouter } from 'vue-router'
-import { NDataTable, NSpin, NInput } from 'naive-ui'
+import { NDataTable, NSpin, NInput, NButton, NModal, NForm, NFormItem, useMessage } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
-import { getDicts, getDictItems } from '@/api/alfred'
-import { READONLY_DICTS } from '@/config/dicts'
+import { getDicts, getDictItems, createDictCategory } from '@/api/alfred'
 import { matchQuery } from '@/utils/search'
 
 interface DictRow { key: string; name: string; count: number }
 
 const router     = useRouter()
+const message    = useMessage()
 const loading    = ref(false)
 const searchText = ref('')
-const editable   = ref<DictRow[]>([])
-const readonly   = ref<DictRow[]>(READONLY_DICTS.map(d => ({ key: d.key, name: d.name, count: -1 })))
+const dicts      = ref<DictRow[]>([])
 
-const editableFiltered = computed(() => {
+const dictsFiltered = computed(() => {
   const q = searchText.value.trim()
-  return q ? editable.value.filter(d => matchQuery(q, d.key, d.name)) : editable.value
-})
-
-const readonlyFiltered = computed(() => {
-  const q = searchText.value.trim()
-  return q ? readonly.value.filter(d => matchQuery(q, d.key, d.name)) : readonly.value
+  return q ? dicts.value.filter(d => matchQuery(q, d.key, d.name)) : dicts.value
 })
 
 const columns: DataTableColumns<DictRow> = [
@@ -93,12 +89,37 @@ function rowProps(row: DictRow) {
   return { onClick: () => router.push(`/dicts/${row.key}`) }
 }
 
-onMounted(async () => {
+// ─── 新增分类 ─────────────────────────────────────────────────────────────────
+const addCategory = reactive({ show: false, loading: false, key: '', name: '' })
+
+function openAddCategoryModal() {
+  Object.assign(addCategory, { show: true, key: '', name: '' })
+}
+
+async function submitAddCategory() {
+  const key = addCategory.key.trim()
+  if (!/^[a-z][a-z0-9_]*$/.test(key)) { message.error('Key 必须是小写字母开头的标识符'); return false }
+  addCategory.loading = true
+  try {
+    await createDictCategory(key, addCategory.name.trim() || key)
+    message.success(`分类 ${key} 已创建`)
+    addCategory.show = false
+    await loadDicts()
+  } catch (e) {
+    message.error((e as Error).message || '创建失败')
+    return false
+  } finally {
+    addCategory.loading = false
+  }
+}
+
+// ─── 数据加载 ─────────────────────────────────────────────────────────────────
+async function loadDicts() {
   loading.value = true
   try {
-    const dicts = await getDicts()
-    // 拉每个字典的条目数用于展示；0 条仍展示（否则没有入口新增），拉取失败显示 —
-    editable.value = await Promise.all(dicts.map(async d => {
+    const list = await getDicts()
+    // 拉每个字典的条目数用于展示；0 条仍展示（保留新增入口），拉取失败显示 —
+    dicts.value = await Promise.all(list.map(async d => {
       try {
         const items = await getDictItems(d.key)
         return { key: d.key, name: d.name, count: items.length }
@@ -107,5 +128,7 @@ onMounted(async () => {
       }
     }))
   } finally { loading.value = false }
-})
+}
+
+onMounted(loadDicts)
 </script>
