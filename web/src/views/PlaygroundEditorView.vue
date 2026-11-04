@@ -190,7 +190,7 @@ import { ChevronLeft, RotateCcw, Maximize2 } from '@lucide/vue'
 import { usePlayground } from '@/composables/usePlayground'
 import { getContext } from '@/api/alfred'
 import PlaygroundIframe  from '@/components/playground/PlaygroundIframe.vue'
-import LcMonacoEditor    from '@/components/lowcode/LcMonacoEditor.vue'
+import LcMonacoEditor    from '@/components/LcMonacoEditor.vue'
 import InlineEdit        from '@/components/InlineEdit.vue'
 
 defineOptions({ name: 'PlaygroundEditorView' })

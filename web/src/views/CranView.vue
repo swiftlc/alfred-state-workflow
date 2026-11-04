@@ -449,7 +449,7 @@ import {
 import type { DataTableColumns } from 'naive-ui'
 import ContextItem from '@/components/ContextItem.vue'
 import ContextGroup from '@/components/ContextGroup.vue'
-import LcMonacoEditor from '@/components/lowcode/LcMonacoEditor.vue'
+import LcMonacoEditor from '@/components/LcMonacoEditor.vue'
 import MonacoPreview from '@/components/MonacoPreview.vue'
 import { matchQuery } from '@/utils/search'
 import { makeFetchItems } from '@/utils/dict'

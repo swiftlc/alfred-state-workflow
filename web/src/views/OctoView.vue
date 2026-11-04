@@ -358,7 +358,7 @@
 import { ref, computed, onMounted, onActivated, onDeactivated, reactive, watch, nextTick } from 'vue'
 import { NButton, NSpin, NModal, useMessage } from 'naive-ui'
 import { Search, Zap, Check, CornerDownLeft, Plug } from '@lucide/vue'
-import LcMonacoEditor from '@/components/lowcode/LcMonacoEditor.vue'
+import LcMonacoEditor from '@/components/LcMonacoEditor.vue'
 import { makeFetchItems } from '@/utils/dict'
 import { matchQuery, shortName } from '@/utils/search'
 import ContextItem from '@/components/ContextItem.vue'
