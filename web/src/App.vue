@@ -124,10 +124,10 @@ const keepAliveComponents = computed(() =>
 const themeOverrides: GlobalThemeOverrides = {
   common: {
     // 唯一强色即主色：近黑承载全部激活/主按钮语义
-    primaryColor:        '#111827',
-    primaryColorHover:   '#2a3040',
-    primaryColorPressed: '#000000',
-    primaryColorSuppl:   '#111827',
+    primaryColor:        '#3b5bdb',
+    primaryColorHover:   '#4c6ce7',
+    primaryColorPressed: '#2c46a8',
+    primaryColorSuppl:   '#3b5bdb',
     borderRadius:        '6px',
     borderRadiusSmall:   '5px',
     fontFamily:          '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif',
@@ -155,9 +155,9 @@ const themeOverrides: GlobalThemeOverrides = {
   Input: {
     borderRadius:   '6px',
     border:         '1px solid #e3e5e8',
-    borderFocus:    '1px solid #17191c',
+    borderFocus:    '1px solid #3b5bdb',
     borderHover:    '1px solid #cfd3d8',
-    boxShadowFocus: '0 0 0 2px rgba(17,24,39,0.08)',
+    boxShadowFocus: '0 0 0 2px rgba(59,91,219,0.12)',
     color:          '#fff',
     colorFocus:     '#fff',
   },
@@ -165,6 +165,14 @@ const themeOverrides: GlobalThemeOverrides = {
     borderRadiusMedium: '6px',
     borderRadiusSmall:  '5px',
     borderRadiusTiny:   '4px',
+    borderPrimary:      '1px solid #3b5bdb',
+    borderHoverPrimary: '1px solid #4c6ce7',
+    borderPressedPrimary: '1px solid #2c46a8',
+    borderFocusPrimary: '1px solid #4c6ce7',
+    textColorPrimary:     '#3b5bdb',
+    textColorHoverPrimary: '#4c6ce7',
+    textColorPressedPrimary: '#2c46a8',
+    textColorFocusPrimary: '#4c6ce7',
   },
   Tag: {
     borderRadius:   '5px',

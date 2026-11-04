@@ -14,7 +14,7 @@
   --color-text-faint: #96999f;
   --color-border: #e3e5e8;
   --color-border-strong: #cfd3d8;
-  --color-strong: #111827;
+  --color-strong: #3b5bdb;
   --color-focus: #2563eb;
 }
 
@@ -47,7 +47,7 @@ html, body, #app {
   content: "";
   width: 22px;
   height: 1px;
-  background: var(--color-text);
+  background: var(--color-strong);
 }
 
 .mono {
