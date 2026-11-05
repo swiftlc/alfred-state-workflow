@@ -275,10 +275,11 @@ function confirmBatch() {
 
 .ctx-tag:hover {
   background: var(--color-surface-2);
-  color: var(--color-strong);
 }
 
-.ctx-tag:hover .ctx-tag__key { color: var(--color-border-strong); }
+.ctx-tag:hover .ctx-tag__name { color: var(--color-strong); }
+.ctx-tag:hover .ctx-tag__key  { color: #94a3b8; }
+.ctx-tag:hover .ctx-tag__sep  { color: #94a3b8; }
 
 .ctx-tag__key  { font-family: monospace; color: #94a3b8; }
 .ctx-tag__sep  { color: #cbd5e1; margin: 0 1px; }
