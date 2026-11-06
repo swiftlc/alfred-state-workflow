@@ -154,6 +154,12 @@ export interface RequiredInput {
    */
   allowReload?: boolean;
   /**
+   * 自动取值：从上下文数据推导默认值（如上下文泳道）。
+   * 返回非空 DictItem 时跳过本输入步并将该值注入 data——后续步骤或最终执行项直接回显确认；
+   * 返回空则正常进入输入/选择流程。
+   */
+  autoValue?: (contextData: ContextData) => DictItem | undefined;
+  /**
    * 输入预览函数：将用户输入转换为更易读的展示文本，附加在 item title 后。
    * 例如将 "2h" 转换为 "→ 2026-04-14 15:30:00"，让用户实时确认解析结果。
    */

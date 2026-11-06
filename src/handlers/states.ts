@@ -987,15 +987,34 @@ export default function registerStates(app: Workflow): void {
       return [wf.createRerunItem('❌ 错误', '找不到需要输入的配置项', DEFAULT_STATE)];
     }
 
-    // 跳过满足 skipIf 条件的步骤
+    // 跳过满足 skipIf 条件的步骤；autoValue 有值时同样跳过并把值注入 data
     let currentInput = feature.requiredInputs[inputIndex]!;
-    while (currentInput.skipIf?.(data)) {
-      inputIndex++;
-      if (!feature.requiredInputs[inputIndex]) {
-        // 所有后续步骤都被跳过，直接执行 action
-        return [wf.createItem('▶️ 执行', '条件已满足，直接执行', feature.action, { data })];
+    for (;;) {
+      if (currentInput.skipIf?.(data)) {
+        inputIndex++;
+        if (!feature.requiredInputs[inputIndex]) {
+          return [wf.createItem('▶️ 执行', '条件已满足，直接执行', feature.action, { data })];
+        }
+        currentInput = feature.requiredInputs[inputIndex]!;
+        continue;
       }
-      currentInput = feature.requiredInputs[inputIndex]!;
+      const auto = currentInput.autoValue?.(data);
+      if (auto && (auto.value || auto.name)) {
+        data = { ...data, [currentInput.key]: auto };
+        inputIndex++;
+        if (!feature.requiredInputs[inputIndex]) {
+          // 最后一步被自动填充：回显确认后直接执行
+          return [wf.createItem(
+            '✅ 直接执行',
+            `${currentInput.label}: ${auto.name || auto.value}`,
+            feature.action,
+            { data, historyTitle: `${typeof feature.name === 'function' ? feature.name(data) : feature.name}` }
+          )];
+        }
+        currentInput = feature.requiredInputs[inputIndex]!;
+        continue;
+      }
+      break;
     }
 
     const isLastInput = inputIndex === feature.requiredInputs.length - 1;

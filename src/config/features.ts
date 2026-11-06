@@ -89,13 +89,16 @@ const builtInFeatures: Feature[] = [
         placeholder: '选择泳道，或输入泳道 code',
         // 非 test 环境跳过——选 st/prod 后直接执行
         skipIf: (data) => (data['spark_env'] as DictItem | undefined)?.value !== 'test',
-        fetchOptions: async (_query, contextData) => {
-          const options: DictItem[] = [];
-          // 上下文泳道置顶预选
-          const ctxLane = contextData['swimlane'] as DictItem | undefined;
-          if (ctxLane?.value) {
-            options.push({ name: `当前泳道: ${ctxLane.name}`, value: ctxLane.value, description: `启动到泳道 ${ctxLane.value}` });
-          }
+        // 上下文有泳道：自动取值，回显「✅ 直接执行」一步启动
+        autoValue: (data) => (data['swimlane'] as DictItem | undefined)?.value
+          ? (data['swimlane'] as DictItem)
+          : undefined,
+        // 无上下文泳道：进本地泳道字典全量选择
+        fetchOptions: async (query) => {
+          const lanes = await dictService.getDictionaryItems('swimlane') ?? [];
+          const options: DictItem[] = lanes.map((l) => ({
+            name: l.name, value: l.value, description: `启动到泳道 ${l.value}`,
+          }));
           options.push({ name: '测试主干（不指定泳道）', value: '', description: '启动到测试主干环境' });
           return options;
         },
