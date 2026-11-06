@@ -435,8 +435,9 @@ export default function registerStates(app: Workflow): void {
       const featureIconPath = feature.icon?.path;
       const missingKeys = getMissingKeys(feature, data);
       if (missingKeys.length === 0) {
-        const allInputsSkipped = !!feature.requiredInputs?.length &&
-          feature.requiredInputs.every(inp => inp.skipIf?.(data) === true);
+        const allInputsSkipped = (!!feature.requiredInputs?.length &&
+          feature.requiredInputs.every(inp => inp.skipIf?.(data) === true)) ||
+          feature.skipInputsIf?.(data) === true;
         if (feature.requiredInputs && feature.requiredInputs.length > 0 && !allInputsSkipped) {
           readyItems.push(
             wf.createRerunItem(
