@@ -5,7 +5,7 @@ import Logger from '../core/Logger';
 import CacheManager from '../core/CacheManager';
 import {copyToClipboard, openUrl, sendNotification, encodeContext} from '../core/utils';
 import {icon} from '../core/icons';
-import {PROXY_BASE_URL, DEFAULT_STATE, FIELD_CURRENT_DICT, FIELD_CURRENT_SELECTED, FIELD_LOGIN_ENV_KEY, LOGIN_ENV_CONFIGS, OCTO_BASE_URL, JUMPER_BASE_URL, CARGO_DEV_BASE_URL, OCTO_INVOKE_URL, TENANT_EMPOWER_APPKEY, TASK_LOGIN, TASK_LOGIN_ENV, STATE_SHEPHERD_RESULT, STATE_SHEPHERD_SEARCH, STATE_LION_CONFIG, TASK_SONIC_DEPLOY, FIELD_SONIC_MACHINE, FIELD_SONIC_PROJECT_ROOT, FIELD_SONIC_MODULE} from './constants';
+import {PROXY_BASE_URL, DEFAULT_STATE, FIELD_CURRENT_DICT, FIELD_CURRENT_SELECTED, FIELD_LOGIN_ENV_KEY, LOGIN_ENV_CONFIGS, OCTO_BASE_URL, JUMPER_BASE_URL, CARGO_DEV_BASE_URL, OCTO_INVOKE_URL, TENANT_EMPOWER_APPKEY, TASK_LOGIN, TASK_LOGIN_ENV, STATE_SHEPHERD_RESULT, STATE_SHEPHERD_SEARCH, TASK_SONIC_DEPLOY, FIELD_SONIC_MACHINE, FIELD_SONIC_PROJECT_ROOT, FIELD_SONIC_MODULE} from './constants';
 import SonicConfigManager from '../core/SonicConfigManager';
 import {createPersistentQueryHandler} from '../core/persistentQuery';
 import {resolveQueryDatetime} from '../core/timeUtils';
@@ -117,49 +117,6 @@ const builtInFeatures: Feature[] = [
     action: 'copy_to_clipboard',
     type: 'split_by_dict',
     recordHistory: false,
-  },
-  {
-    id: 'modify_dict_desc',
-    label: '📝 修改字典描述',
-    icon: icon('context'),
-    name: (data: ContextData) =>
-      `📝 修改描述：${(data[FIELD_CURRENT_DICT] as DictItem | undefined)?.name ?? ''}: ${(data[FIELD_CURRENT_SELECTED] as DictItem | undefined)?.name ?? ''}`,
-    description: (data: ContextData) =>
-      `当前描述：${(data[FIELD_CURRENT_SELECTED] as DictItem | undefined)?.description ?? ''}`,
-    requiredKeys: [],
-    excludeWhen: (dict) => dict.allowDescriptionEdit === false,
-    action: 'modify_dict_desc',
-    type: 'split_by_dict',
-    recordHistory: false,
-    requiredInputs: [
-      {
-        key: 'input1',
-        label: '描述',
-        placeholder: '请输入要修改的描述内容',
-      },
-    ],
-    actionHandler: async (context, wf) => {
-      Logger.info(`修改描述：${JSON.stringify(context)}`);
-      const currentSelected = context.data[FIELD_CURRENT_SELECTED] as DictItem;
-      const currentDict = context.data[FIELD_CURRENT_DICT] as DictItem;
-      const input1 = context.data['input1'] as DictItem;
-
-      await http.put(`${PROXY_BASE_URL}/dictionaries`, {
-        categoryKey: currentDict.key,
-        title: currentSelected.name,
-        description: input1.value,
-      }, {
-        headers: { 'Content-Type': 'application/json' },
-      });
-      const dictKey = String(currentDict.key);
-      await CacheManager.clear(DictService.getCacheKey(dictKey));
-      // 同步更新 context 里已选中条目的 description，避免 feature item 展示旧值
-      if (context.data[dictKey]) {
-        (context.data[dictKey] as DictItem).description = input1.value;
-        await wf.saveContext({ state: DEFAULT_STATE, data: context.data });
-      }
-      sendNotification('修改成功！', '修改成功');
-    },
   },
   {
     id: 'view_swimlane_machines',
@@ -485,38 +442,6 @@ const builtInFeatures: Feature[] = [
       taskName: 'shepherd_search_task',
       cacheKey: () => 'shepherd:all_apis',
       resultState: STATE_SHEPHERD_SEARCH,
-    }),
-  },
-  // ─── Lion 动态配置查询 ────────────────────────────────────────────────────────
-  {
-    id: 'lion_config',
-    name: '🦁 Lion 动态配置查询',
-    description: '查询动态配置，支持搜索与环境对比',
-    requiredKeys: ['appkey'],
-    icon: icon('search'),
-    requiredInputs: [
-      {
-        key: 'lion_appkey_input',
-        label: '输入 Appkey',
-        placeholder: 'com.sankuai.xxx',
-        skipIf: (data) => !!(data['appkey'] as DictItem | undefined)?.value,
-        fetchOptions: async (query, data) => {
-          const items = await dictService.getCachedItems('appkey', data) ?? [];
-          return items;
-        },
-      },
-    ],
-    action: 'lion_config_action',
-    actionHandler: createPersistentQueryHandler({
-      taskName: 'lion_config_task',
-      cacheKey: (data) => {
-        const appkey =
-          (data['appkey'] as DictItem | undefined)?.value ??
-          (data['lion_appkey_input'] as DictItem | undefined)?.value ??
-          '';
-        return appkey ? `lion:config:${appkey}` : '';
-      },
-      resultState: STATE_LION_CONFIG,
     }),
   },
   // ─── Sonic 热部署（全自动：无表单、无项目目录选择）───────────────────────────

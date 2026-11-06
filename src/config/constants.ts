@@ -21,7 +21,6 @@ export const STATE_SENSING_PROGRESS = 'sensing_progress';
 export const STATE_CONTEXT_VIEW = 'context_view';
 export const STATE_SHEPHERD_RESULT = 'shepherd_result';
 export const STATE_SHEPHERD_SEARCH = 'shepherd_search';
-export const STATE_LION_CONFIG = 'lion_config';
 
 // ─── 环境嗅探 ─────────────────────────────────────────────────────────────────
 
