@@ -19,7 +19,6 @@ import {
   STATE_SELECT_DICT,
   STATE_TASK_MANAGE,
   STATE_WORKSPACE_MANAGE,
-  STATE_ALIAS_MANAGE,
   FIELD_CURRENT_SELECTED,
   FIELD_CURRENT_DICT,
   FIELD_PREFETCH_DICT_KEY,
@@ -404,69 +403,6 @@ export default function registerActions(app: Workflow): void {
       data: aliasData,
     });
     await wf.runAction(aliasContext);
-  });
-
-  // 动作：保存快捷指令
-  app.onAction('save_alias', async (context, wf) => {
-    const aliasName = context['aliasName'] as string | undefined;
-    const pendingAction = context['pendingAction'] as string | undefined;
-    const aliasTitle = context['aliasTitle'] as string | undefined;
-    const aliasSubtitle = context['aliasSubtitle'] as string | undefined;
-    const data = context.data ?? {};
-
-    if (!aliasName?.trim()) {
-      sendNotification('触发词不能为空', 'Workflow');
-      return;
-    }
-
-    if (!pendingAction) {
-      sendNotification('快捷指令缺少绑定操作，请重新选择功能后创建', 'Workflow');
-      return;
-    }
-
-    const alias = await AliasManager.add(
-      aliasName.trim(),
-      pendingAction,
-      data,
-      aliasTitle ?? pendingAction,
-      aliasSubtitle
-    );
-
-    Logger.info(`保存别名: ${alias.alias} → ${alias.action}`, alias as unknown as object);
-    sendNotification(`快捷指令「${alias.alias}」已保存 → ${alias.title}`, 'Workflow');
-    wf.triggerAlfred(encodeContext({ state: STATE_ALIAS_MANAGE, data }));
-  });
-
-  // 动作：重命名快捷指令触发词
-  app.onAction('rename_alias', async (context, wf) => {
-    const aliasId = context['aliasId'] as string | undefined;
-    const aliasNewName = context['aliasNewName'] as string | undefined;
-
-    if (!aliasId || !aliasNewName?.trim()) {
-      sendNotification('参数缺失，无法重命名', 'Workflow');
-      return;
-    }
-
-    // 若新名与已有其他别名冲突，先删除冲突项
-    const conflict = (await AliasManager.getAll()).find((a) => a.alias === aliasNewName.trim() && a.id !== aliasId);
-    if (conflict) await AliasManager.delete(conflict.id);
-
-    const updated = await AliasManager.rename(aliasId, aliasNewName.trim());
-    if (updated) {
-      sendNotification(`已重命名为「${updated.alias}」`, 'Workflow');
-    }
-    wf.triggerAlfred(encodeContext({ state: STATE_ALIAS_MANAGE, data: context.data }));
-  });
-
-  // 动作：删除快捷指令
-  app.onAction('delete_alias', async (context, wf) => {
-    const aliasId = context['aliasId'] as string | undefined;
-    if (!aliasId) return;
-
-    await AliasManager.delete(aliasId);
-    sendNotification('快捷指令已删除', 'Workflow');
-    const nextState = (context.returnState as string | undefined) ?? STATE_ALIAS_MANAGE;
-    wf.triggerAlfred(encodeContext({ state: nextState, data: context.data }));
   });
 
   // 动作：进入环境嗅探进度页

@@ -15,9 +15,6 @@ import {
   STATE_TASK_MANAGE,
   STATE_WORKSPACE_MANAGE,
   STATE_WORKSPACE_SAVE,
-  STATE_ALIAS_MANAGE,
-  STATE_ALIAS_SAVE,
-  STATE_ALIAS_RENAME,
   STATE_LOGIN_ENV_SELECT,
   STATE_SENSING_PROGRESS,
   STATE_CONTEXT_VIEW,
@@ -395,19 +392,7 @@ export default function registerStates(app: Workflow): void {
                 historyTitle: featureName,
                 historySubtitle: featureDescription,
                 recordHistory: feature.recordHistory !== false,
-              }, {
-                cmd: {
-                  subtitle: `⚡ 存为快捷指令: ${featureName}`,
-                  action: 'rerun',
-                  payload: {
-                    nextState: STATE_ALIAS_SAVE,
-                    data: contextData,
-                    pendingAction: feature.action,
-                    aliasTitle: featureName,
-                    aliasSubtitle: featureDescription,
-                  },
-                },
-              }, featureIconPath)
+              }, {}, featureIconPath)
             );
           }
           continue;
@@ -465,19 +450,7 @@ export default function registerStates(app: Workflow): void {
             )
           );
         } else {
-          const featureMods: Record<string, any> = {
-            cmd: {
-              subtitle: `⚡ 存为快捷指令: ${featureName}`,
-              action: 'rerun',
-              payload: {
-                nextState: STATE_ALIAS_SAVE,
-                data,
-                pendingAction: feature.action,
-                aliasTitle: featureName,
-                aliasSubtitle: featureDescription,
-              },
-            },
-          };
+          const featureMods: Record<string, any> = {};
           if (feature.altMod) {
             featureMods.alt = {
               subtitle: feature.altMod.subtitle,
@@ -593,17 +566,6 @@ export default function registerStates(app: Workflow): void {
       );
     }
 
-    // 快捷指令管理
-    if (matchQuery(query, '快捷指令', '指令', 'alias')) {
-      const aliases = await AliasManager.getAll();
-      const aliasSubtitle = aliases.length > 0
-        ? `已保存 ${aliases.length} 条快捷指令`
-        : '将功能操作绑定为触发词，一步直达执行';
-      items.push(
-        wf.createRerunItem('⚡ 快捷指令', aliasSubtitle, STATE_ALIAS_MANAGE, { data }, {}, Icons.alias)
-      );
-    }
-
     // 查看上下文
     if (Object.keys(data).length > 0 && matchQuery(query, '查看上下文', '上下文', 'context')) {
       const visibleCount = Object.keys(data).filter((k) => !k.startsWith('_')).length;
@@ -692,19 +654,7 @@ export default function registerStates(app: Workflow): void {
             historyTitle: featureName,
             historySubtitle: featureDescription,
             recordHistory: feature.recordHistory !== false,
-          }, {
-            cmd: {
-              subtitle: `⚡ 存为快捷指令: ${featureName}`,
-              action: 'rerun',
-              payload: {
-                nextState: STATE_ALIAS_SAVE,
-                data: contextData,
-                pendingAction: feature.action,
-                aliasTitle: featureName,
-                aliasSubtitle: featureDescription,
-              },
-            },
-          }, featureIconPath)
+          }, {}, featureIconPath)
         );
       }
     }
@@ -1032,21 +982,6 @@ export default function registerStates(app: Workflow): void {
     const query = context.query ?? '';
     const items: AlfredItem[] = [];
 
-    /** 构造存为快捷指令的 cmd mod，传入当前已收集完整 data 快照 */
-    const makeAliasMod = (featureName: string, featureDescription: string, snapData: ContextData) => ({
-      cmd: {
-        subtitle: `⚡ 存为快捷指令: ${featureName}`,
-        action: 'rerun',
-        payload: {
-          nextState: STATE_ALIAS_SAVE,
-          data: snapData,
-          pendingAction: feature!.action,
-          aliasTitle: featureName,
-          aliasSubtitle: featureDescription,
-        },
-      },
-    });
-
     const feature = features.find((f) => f.id === pendingAction);
     if (!feature || !feature.requiredInputs || !feature.requiredInputs[inputIndex]) {
       return [wf.createRerunItem('❌ 错误', '找不到需要输入的配置项', DEFAULT_STATE)];
@@ -1130,7 +1065,7 @@ export default function registerStates(app: Workflow): void {
                   historyTitle: `${featureName}`,
                   historySubtitle: featureDescription,
                   recordHistory: feature.recordHistory !== false,
-                }, makeAliasMod(featureName, featureDescription, newData), featureIconPath)
+                }, {}, featureIconPath)
               );
             } else {
               items.push(
@@ -1139,7 +1074,7 @@ export default function registerStates(app: Workflow): void {
                   `${featureName} - ${subtitle}`,
                   STATE_INPUT,
                   { data: newData, pendingAction, inputIndex: inputIndex + 1 },
-                  makeAliasMod(featureName, featureDescription, newData),
+                  {},
                   featureIconPath
                 )
               );
@@ -1196,7 +1131,7 @@ export default function registerStates(app: Workflow): void {
                     historyTitle: `${featureName}`,
                     historySubtitle: featureDescription,
                     recordHistory: feature.recordHistory !== false,
-                  }, makeAliasMod(featureName, featureDescription, newData), featureIconPath)
+                  }, {}, featureIconPath)
                 );
               } else {
                 items.push(
@@ -1205,7 +1140,7 @@ export default function registerStates(app: Workflow): void {
                     `${featureName} - ${subtitle}`,
                     STATE_INPUT,
                     { data: newData, pendingAction, inputIndex: inputIndex + 1 },
-                    makeAliasMod(featureName, featureDescription, newData),
+                    {},
                     featureIconPath
                   )
                 );
@@ -1249,7 +1184,7 @@ export default function registerStates(app: Workflow): void {
               historyTitle: `${featureName}`,
               historySubtitle: featureDescription,
               recordHistory: feature.recordHistory !== false,
-            }, makeAliasMod(featureName, featureDescription, newData), featureIconPath)
+            }, {}, featureIconPath)
           );
         } else {
           const nextInput = feature.requiredInputs![inputIndex + 1]!;
@@ -1259,7 +1194,7 @@ export default function registerStates(app: Workflow): void {
               `继续配置 ${featureName} (下一步: 输入${nextInput.label})`,
               STATE_INPUT,
               { data: newData, pendingAction, inputIndex: inputIndex + 1 },
-              makeAliasMod(featureName, featureDescription, newData),
+              {},
               featureIconPath
             )
           );
@@ -1421,202 +1356,7 @@ export default function registerStates(app: Workflow): void {
     return items;
   });
 
-  /**
-   * 状态：快捷指令管理 (alias_manage)
-   * 展示所有已保存的快捷指令，支持执行和删除
-   */
-  app.onState(STATE_ALIAS_MANAGE, async (context, wf) => {
-    const query = context.query ?? '';
-    const items: AlfredItem[] = [];
-    const allAliases = await AliasManager.getAll();
-    const currentData = context.data ?? {};
-
-    if (allAliases.length === 0) {
-      items.push({
-        title: '暂无快捷指令',
-        subtitle: '在主菜单功能列表中，对任意功能按 Cmd+Enter 即可创建快捷指令',
-        valid: false,
-        icon: icon('alias'),
-      });
-    } else {
-      for (const alias of allAliases) {
-        const usageText = alias.usageCount > 0 ? `已执行 ${alias.usageCount} 次` : '从未执行';
-        const title = `⚡ ${alias.alias}`;
-        const subtitle = `${alias.title}  ·  ${usageText}`;
-
-        if (!matchQuery(query, alias.alias, alias.title)) continue;
-
-        items.push(
-          wf.createItem(
-            title,
-            subtitle,
-            'execute_alias',
-            { aliasId: alias.id, aliasAction: alias.action, aliasData: alias.data },
-            {
-              cmd: {
-                subtitle: '✏️ 重命名触发词',
-                action: 'rerun',
-                payload: { nextState: STATE_ALIAS_RENAME, aliasId: alias.id, aliasCurrentName: alias.alias, data: currentData },
-              },
-              alt: {
-                subtitle: '🗑️ 删除此快捷指令',
-                action: 'delete_alias',
-                payload: { aliasId: alias.id, returnState: STATE_ALIAS_MANAGE, data: currentData },
-              },
-            },
-            Icons.alias
-          )
-        );
-      }
-    }
-
-    items.push(wf.createRerunItem('🔙 返回', '返回主菜单', DEFAULT_STATE, { data: currentData }, {}, Icons.workflow));
-    return items;
-  });
-
-  /**
-   * 状态：创建快捷指令 (alias_save)
-   * 用户输入触发词后，提示确认保存
-   * 必须携带 pendingAction + aliasTitle 才有实际意义
-   */
-  app.onState(STATE_ALIAS_SAVE, async (context, wf) => {
-    const query = context.query ?? '';
-    const data = context.data ?? {};
-    const pendingAction = context['pendingAction'] as string | undefined;
-    const aliasTitle = context['aliasTitle'] as string | undefined;
-    const aliasSubtitle = context['aliasSubtitle'] as string | undefined;
-    const items: AlfredItem[] = [];
-
-    // 如果没有 pendingAction，说明不是从功能 item 进入的，提示用户先选择一个功能
-    if (!pendingAction) {
-      items.push({
-        title: '⚠️ 请先选择要绑定的操作',
-        subtitle: '在主菜单功能列表中，对想要绑定的功能按 Cmd+Enter 创建快捷指令',
-        valid: false,
-        icon: icon('alias'),
-      });
-      items.push(wf.createRerunItem('🔙 返回', '返回别名列表', STATE_ALIAS_MANAGE, { data }, {}, Icons.alias));
-      return items;
-    }
-
-    // 展示将要绑定的操作信息
-    items.push({
-      title: `📌 将绑定: ${aliasTitle ?? pendingAction}`,
-      subtitle: aliasSubtitle ?? `Action: ${pendingAction}`,
-      valid: false,
-      icon: icon('alias'),
-    });
-
-    if (query) {
-      // 检查是否为有效的别名（不包含空格，主要用于快速触发）
-      const trimmedQuery = query.trim();
-      if (trimmedQuery.includes(' ')) {
-        items.push({
-          title: '❌ 别名不能包含空格',
-          subtitle: '请输入不含空格的短词（如 lgd、dev-login）',
-          valid: false,
-          icon: icon('alias'),
-        });
-      } else {
-        // 展示确认保存选项
-        items.push(
-          wf.createItem(
-            `⚡ 保存为「${trimmedQuery}」`,
-            `触发词 "${trimmedQuery}" → ${aliasTitle ?? pendingAction}`,
-            'save_alias',
-            { aliasName: trimmedQuery, data, pendingAction, aliasTitle, aliasSubtitle },
-            {},
-            Icons.alias
-          )
-        );
-
-        // 检查是否有同名别名，给出覆盖提示
-        const existing = (await AliasManager.getAll()).find((a) => a.alias === trimmedQuery);
-        if (existing) {
-          items.push({
-            title: `⚠️ 已存在同名别名「${trimmedQuery}」`,
-            subtitle: `将覆盖原绑定: ${existing.title}`,
-            valid: false,
-            icon: icon('alias'),
-          });
-        }
-      }
-    } else {
-      // 等待用户输入别名
-      items.push({
-        title: `✏️ 请输入触发词`,
-        subtitle: `输入不含空格的短词（如 lgd、dev-auth），回车保存`,
-        valid: false,
-        icon: icon('alias'),
-      });
-    }
-
-    items.push(wf.createRerunItem('🔙 返回', '返回快捷指令列表', STATE_ALIAS_MANAGE, { data }, {}, Icons.alias));
-    return items;
-  });
-
-  /**
-   * 状态：重命名快捷指令触发词 (alias_rename)
-   * 用户输入新触发词后确认保存
-   */
-  app.onState(STATE_ALIAS_RENAME, async (context, wf) => {
-    const query = context.query ?? '';
-    const data = context.data ?? {};
-    const aliasId = context['aliasId'] as string | undefined;
-    const aliasCurrentName = context['aliasCurrentName'] as string | undefined;
-    const items: AlfredItem[] = [];
-
-    if (!aliasId) {
-      items.push({ title: '⚠️ 参数缺失', subtitle: '无法找到要重命名的快捷指令', valid: false, icon: icon('alias') });
-      items.push(wf.createRerunItem('🔙 返回', '返回快捷指令列表', STATE_ALIAS_MANAGE, { data }, {}, Icons.alias));
-      return items;
-    }
-
-    items.push({
-      title: `✏️ 重命名「${aliasCurrentName}」`,
-      subtitle: '在搜索框输入新触发词后回车保存',
-      valid: false,
-      icon: icon('alias'),
-    });
-
-    if (query) {
-      const trimmed = query.trim();
-      if (trimmed.includes(' ')) {
-        items.push({
-          title: '❌ 触发词不能包含空格',
-          subtitle: '请输入不含空格的短词（如 lgd、dev-login）',
-          valid: false,
-          icon: icon('alias'),
-        });
-      } else {
-        items.push(
-          wf.createItem(
-            `⚡ 重命名为「${trimmed}」`,
-            `${aliasCurrentName} → ${trimmed}`,
-            'rename_alias',
-            { aliasId, aliasNewName: trimmed, data },
-            {},
-            Icons.alias
-          )
-        );
-
-        const conflict = (await AliasManager.getAll()).find((a) => a.alias === trimmed && a.id !== aliasId);
-        if (conflict) {
-          items.push({
-            title: `⚠️ 触发词「${trimmed}」已被「${conflict.title}」占用`,
-            subtitle: '保存后将覆盖原有绑定',
-            valid: false,
-            icon: icon('alias'),
-          });
-        }
-      }
-    }
-
-    items.push(wf.createRerunItem('🔙 返回', '返回快捷指令列表', STATE_ALIAS_MANAGE, { data }, {}, Icons.alias));
-    return items;
-  });
-
-  // ─── login_env_select：base 环境登录二级菜单 ─────────────────────────────────
+    // ─── login_env_select：base 环境登录二级菜单 ─────────────────────────────────
 
   app.onState(STATE_LOGIN_ENV_SELECT, async (context, wf) => {
     const data = context.data ?? {};
