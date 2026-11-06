@@ -5,9 +5,10 @@ import Logger from '../core/Logger';
 import CacheManager from '../core/CacheManager';
 import {copyToClipboard, openUrl, sendNotification, encodeContext} from '../core/utils';
 import {icon} from '../core/icons';
-import {PROXY_BASE_URL, DEFAULT_STATE, FIELD_CURRENT_DICT, FIELD_CURRENT_SELECTED, FIELD_LOGIN_ENV_KEY, LOGIN_ENV_CONFIGS, OCTO_BASE_URL, JUMPER_BASE_URL, CARGO_DEV_BASE_URL, OCTO_INVOKE_URL, TENANT_EMPOWER_APPKEY, TASK_LOGIN, TASK_LOGIN_ENV, STATE_SHEPHERD_RESULT, STATE_SHEPHERD_SEARCH, TASK_SONIC_DEPLOY, FIELD_SONIC_MACHINE, FIELD_SONIC_PROJECT_ROOT, FIELD_SONIC_MODULE} from './constants';
+import {PROXY_BASE_URL, DEFAULT_STATE, FIELD_CURRENT_DICT, FIELD_CURRENT_SELECTED, FIELD_LOGIN_ENV_KEY, LOGIN_ENV_CONFIGS, OCTO_BASE_URL, JUMPER_BASE_URL, CARGO_DEV_BASE_URL, OCTO_INVOKE_URL, TENANT_EMPOWER_APPKEY, TASK_LOGIN, TASK_LOGIN_ENV, STATE_SHEPHERD_RESULT, STATE_SHEPHERD_SEARCH, TASK_SONIC_DEPLOY, TASK_SAPP_LOGIN, FIELD_SONIC_MACHINE, FIELD_SONIC_PROJECT_ROOT, FIELD_SONIC_MODULE} from './constants';
 import SonicConfigManager from '../core/SonicConfigManager';
 import {createPersistentQueryHandler} from '../core/persistentQuery';
+import {iGet} from '../core/internalHttp';
 import {resolveQueryDatetime} from '../core/timeUtils';
 import dictService, {DictService} from '../services/dictService';
 import type {ContextData, DictItem, Feature} from '../types';
@@ -122,14 +123,33 @@ const builtInFeatures: Feature[] = [
           execFile('/Users/liucheng/.local/bin/spark', args, { timeout: 30_000 }, (err, out) => err ? reject(err) : resolve({ stdout: String(out) }));
         });
         Logger.info(`spark 启动成功: ${label}`, { stdout: stdout.slice(0, 200) });
-        sendNotification(`星火已启动 (${label})`, 'Spark');
       } catch (err) {
         const message = (err as Error).message || String(err);
         Logger.error(`spark 启动失败: ${label}`, null, { message: message.slice(0, 200) });
-        sendNotification(`星火启动失败: ${message.split('\n')[0]}`, 'Spark');
       }
     },
   },
+
+  // ─── S App 免密登录（pcli qnh tenant switch：绑定 mis→租户→签 etoken→sso-dx URI→Bark 推 iPhone）───
+  // 交互同租户登录：requiredKeys 依赖上下文租户；耗时全链走后台任务，CLI stdout 逐行喂阶段进度
+  {
+    id: 'sapp_free_login',
+    label: '📱 S App 免密登录',
+    name: '📱 S App 免密登录',
+    description: (data: ContextData) => {
+      const tenant = data['tenant'] as DictItem | undefined;
+      return tenant?.value ? `免密登录 ${tenant.name}` : '选租户免密登录';
+    },
+    requiredKeys: ['tenant'],
+    showAlways: true,
+    icon: icon('spark'),
+    recordHistory: false,
+    action: 'sapp_free_login',
+    actionHandler: async (context, wf) => {
+      await wf.startTask(TASK_SAPP_LOGIN, context);
+    },
+  },
+
   {
     id: 'tenant_swimlane_login',
     name: '🚀租户泳道登录',

@@ -35,6 +35,7 @@ import {
   FIELD_RELOAD_CACHE_KEY,
   FIELD_RELOAD_LOADING_KEY,
   TASK_SONIC_DEPLOY,
+  TASK_SAPP_LOGIN,
   FIELD_SONIC_MACHINE,
   FIELD_SONIC_PROJECT_ROOT,
   FIELD_SONIC_MODULE,
@@ -151,6 +152,72 @@ export default function registerActions(app: Workflow): void {
     } else {
       throw new Error(resp.message ?? '未知错误');
     }
+  });
+
+  // 后台任务：S App 免密登录全链（pcli qnh tenant switch）
+  // spawn 流式读 stdout：CLI 自带 [qnh switch] N/6 阶段行，按阶段推进进度
+  app.onTask(TASK_SAPP_LOGIN, async (task, context) => {
+    const tenant = context.data['tenant'] as DictItem;
+    const tenantId = tenant?.value;
+    const tenantName = tenant?.name ?? tenantId;
+    if (!tenantId) throw new Error('缺少租户 ID');
+
+    Logger.info('执行后台任务: sapp_login_task', { tenantId });
+    await task.update(5, '启动免密登录链路...');
+
+    const { spawn } = await import('child_process');
+    const child = spawn('/Users/liucheng/Library/pnpm/bin/pcli', [
+      'qnh', 'tenant', 'switch', '--id', String(tenantId), '--app', 'qnhclaw',
+    ], {
+      // Alfred/worker 的 PATH 不含 sso-auth-cli 等依赖，显式补齐
+      env: { ...process.env, PATH: `${process.env.HOME}/.local/bin:/opt/homebrew/bin:/usr/local/bin:${process.env.PATH ?? ''}` },
+    });
+
+    let stdout = '';
+    let stderr = '';
+    // CLI 阶段行如 "[qnh switch] 2/6 EPassport 签发 etoken" → 阶段 2/6 ≈ 30%
+    // pcli 的阶段行 "[qnh switch] N/6 ..." 走 stderr，结果 JSON 走 stdout
+    let stageText = '';
+    child.stderr.on('data', (chunk: Buffer) => {
+      stderr += chunk.toString();
+      stageText += chunk.toString();
+      const stageLine = stageText.split('\n').filter((l) => /\[qnh switch\] (\d)\/6/.test(l)).pop();
+      if (stageLine) {
+        const stage = Number(stageLine.match(/\[qnh switch\] (\d)\/6/)![1]);
+        const desc = stageLine.replace(/^\[qnh switch\] \d\/6\s*/, '').slice(0, 40);
+        // 阶段 6 是推送，完结统一置 100；这里最多推到 90
+        const pct = Math.min(5 + Math.round((stage / 6) * 85), 90);
+        task.update(pct, `${desc}（${stage}/6）`);
+      }
+    });
+    child.stdout.on('data', (chunk: Buffer) => { stdout += chunk.toString(); });
+
+    const exitCode = await new Promise<number>((resolve) => {
+      child.on('close', (code: number | null) => resolve(code ?? -1));
+    });
+
+    if (exitCode !== 0) {
+      const detail = (stderr || stdout).split('\n').filter(Boolean).pop() ?? `exit ${exitCode}`;
+      Logger.error('S App 免密登录失败', null, { tenantId, exitCode, detail: detail.slice(0, 300) });
+      throw new Error(detail.slice(0, 150));
+    }
+
+    // 末尾 JSON 段解析推送结果
+    const jsonStart = stdout.lastIndexOf('{');
+    let pushed = false;
+    let loginEcho = '';
+    if (jsonStart >= 0) {
+      try {
+        const payload = JSON.parse(stdout.slice(jsonStart)) as {
+          push?: { code?: number };
+          bizAcct?: { login?: string };
+        };
+        pushed = payload.push?.code === 200;
+        loginEcho = payload.bizAcct?.login ?? '';
+      } catch { /* JSON 解析失败不影响成功判定（exitCode 已为 0） */ }
+    }
+    Logger.info('S App 免密登录成功', { tenantId, pushed, loginEcho });
+    await task.update(100, `已推送 iPhone，点通知跳转牵牛花 Claw（租户 ${tenantName}${loginEcho ? ` / ${loginEcho}` : ''}）`);
   });
 
   // 动作：复制字典值到剪切板

@@ -90,6 +90,8 @@ export const TASK_LOGIN = 'login_task';
 export const TASK_LOGIN_ENV = 'login_env_task';
 /** Sonic 热部署后台任务名 */
 export const TASK_SONIC_DEPLOY = 'sonic_deploy_task';
+/** S App 免密登录后台任务名 */
+export const TASK_SAPP_LOGIN = 'sapp_login_task';
 
 // ─── Sonic 热部署内部字段 ─────────────────────────────────────────────────────
 
