@@ -1017,7 +1017,19 @@ export default function registerStates(app: Workflow): void {
       break;
     }
 
-    const isLastInput = inputIndex === feature.requiredInputs.length - 1;
+    // 是否为「实际最后一步」：本身是最后一步，或选中候选项后剩余步骤全部会被 skipIf/autoValue 自动跳过
+    // （后者让上一步的选项直接渲染为可执行 item，免去「✅ 直接执行」的额外回车）
+    // 注意：判定必须基于「假设选中该候选项后的 data」——skipIf/autoValue 可能依赖当前项的值
+    const isEffectivelyLastInput = (dataAfterSelect: ContextData): boolean => {
+      for (let i = inputIndex + 1; i < feature.requiredInputs!.length; i++) {
+        const next = feature.requiredInputs![i]!;
+        if (next.skipIf?.(dataAfterSelect)) continue;
+        const auto = next.autoValue?.(dataAfterSelect);
+        if (auto && (auto.value || auto.name)) continue;
+        return false;
+      }
+      return true;
+    };
 
     if (currentInput.fetchOptions) {
       const featureIconPath = feature.icon?.path;
@@ -1077,7 +1089,7 @@ export default function registerStates(app: Workflow): void {
             const featureDescription =
               typeof feature.description === 'function' ? feature.description(newData) : feature.description;
 
-            if (isLastInput) {
+            if (isEffectivelyLastInput(newData)) {
               items.push(
                 wf.createItem(title, `[${featureName}] - ${subtitle}`, feature.action, {
                   data: newData,
@@ -1143,7 +1155,7 @@ export default function registerStates(app: Workflow): void {
               const featureDescription =
                 typeof feature.description === 'function' ? feature.description(newData) : feature.description;
 
-              if (isLastInput) {
+              if (isEffectivelyLastInput(newData)) {
                 items.push(
                   wf.createItem(title, `[${featureName}] - ${subtitle}`, feature.action, {
                     data: newData,
@@ -1196,7 +1208,7 @@ export default function registerStates(app: Workflow): void {
           ? `✅ 确认输入: ${preview}`
           : `✅ 确认输入: ${query}`;
 
-        if (isLastInput) {
+        if (isEffectivelyLastInput(newData)) {
           items.push(
             wf.createItem(confirmTitle, `配置完成，按回车直接执行 [${featureName}]`, feature.action, {
               data: newData,

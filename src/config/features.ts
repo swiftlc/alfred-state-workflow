@@ -54,12 +54,7 @@ const builtInFeatures: Feature[] = [
     id: 'spark_launch',
     label: '✨ 启动星火',
     name: '✨ 启动星火',
-    description: (data: ContextData) => {
-      const swimlane = data['swimlane'] as DictItem | undefined;
-      return swimlane?.value
-        ? `选包/环境启动星火 App（选 test 环境将预选泳道: ${swimlane.name}）`
-        : '选包/环境启动牵牛花星火 App';
-    },
+    description: '启动牵牛花星火 App',
     requiredKeys: [],
     icon: icon('spark'),
     recordHistory: false,
@@ -67,39 +62,43 @@ const builtInFeatures: Feature[] = [
       {
         key: 'spark_app',
         label: 'App 包',
-        placeholder: 'test=牵牛花星火(test) / prod=牵牛花星火',
+        placeholder: 'test / prod',
         fetchOptions: async () => [
-          { name: '牵牛花星火(test)', value: 'test', description: 'com.sankuai.qnhfe.empower.qnhcatdesk.test' },
-          { name: '牵牛花星火', value: 'prod', description: 'com.sankuai.qnhfe.empower.qnhcatdesk' },
+          { name: '牵牛花星火(test)', value: 'test', description: 'test 包' },
+          { name: '牵牛花星火', value: 'prod', description: '生产包' },
         ],
       },
       {
         key: 'spark_env',
         label: '环境',
         placeholder: 'test / st / prod',
-        fetchOptions: async () => [
-          { name: 'test', value: 'test', description: '测试环境（下一步选泳道）' },
-          { name: 'st', value: 'st', description: 'ST 预发环境（选完即启动）' },
-          { name: 'prod', value: 'prod', description: '生产环境（选完即启动）' },
-        ],
+        fetchOptions: async (_query, contextData) => {
+          const ctxLane = contextData['swimlane'] as DictItem | undefined;
+          return [
+            // test + 上下文有泳道：描述里回显将使用的泳道（autoValue 直达执行）
+            { name: 'test', value: 'test', description: ctxLane?.value ? `测试环境 → 泳道: ${ctxLane.name}` : '测试环境（选泳道）' },
+            { name: 'st', value: 'st', description: 'ST 预发' },
+            { name: 'prod', value: 'prod', description: '生产环境' },
+          ];
+        },
       },
       {
         key: 'spark_lane',
-        label: '泳道（仅 test）',
+        label: '泳道',
         placeholder: '选择泳道，或输入泳道 code',
         // 非 test 环境跳过——选 st/prod 后直接执行
         skipIf: (data) => (data['spark_env'] as DictItem | undefined)?.value !== 'test',
-        // 上下文有泳道：自动取值，回显「✅ 直接执行」一步启动
+        // 上下文有泳道：自动取值（上一步的选项将直接渲染为可执行，无额外回车）
         autoValue: (data) => (data['swimlane'] as DictItem | undefined)?.value
           ? (data['swimlane'] as DictItem)
           : undefined,
         // 无上下文泳道：进本地泳道字典全量选择
-        fetchOptions: async (query) => {
+        fetchOptions: async () => {
           const lanes = await dictService.getDictionaryItems('swimlane') ?? [];
           const options: DictItem[] = lanes.map((l) => ({
-            name: l.name, value: l.value, description: `启动到泳道 ${l.value}`,
+            name: l.name, value: l.value,
           }));
-          options.push({ name: '测试主干（不指定泳道）', value: '', description: '启动到测试主干环境' });
+          options.push({ name: '测试主干（不指定泳道）', value: '' });
           return options;
         },
       },
@@ -108,7 +107,9 @@ const builtInFeatures: Feature[] = [
     actionHandler: async (context) => {
       const app = (context.data['spark_app'] as DictItem | undefined)?.value ?? 'test';
       const env = (context.data['spark_env'] as DictItem | undefined)?.value ?? 'test';
-      const lane = (context.data['spark_lane'] as DictItem | undefined)?.value ?? '';
+      // 泳道优先取输入步收集值；直接执行路径（未过 input_state 的 autoValue 注入）回退上下文泳道
+      const lane = (context.data['spark_lane'] as DictItem | undefined)?.value
+        ?? ((context.data['swimlane'] as DictItem | undefined)?.value ?? '');
 
       const args = ['-a', app, '-e', env];
       if (env === 'test' && lane) args.push('-l', lane);
