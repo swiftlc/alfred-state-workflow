@@ -39,6 +39,9 @@ const Icons = {
 
   /** 智能别名 */
   alias: path.join(ICONS_DIR, 'alias.svg'),
+
+  /** 牵牛花星火 App */
+  spark: path.join(ICONS_DIR, 'spark.png'),
 } as const;
 
 export type IconKey = keyof typeof Icons;

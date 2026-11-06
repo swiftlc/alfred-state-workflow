@@ -469,6 +469,75 @@ const builtInFeatures: Feature[] = [
       await wf.startTask(TASK_SONIC_DEPLOY, context);
     },
   },
+
+  // ─── 星火 App 启动（spark CLI：~/.local/bin/spark）───────────────────────────
+  // 交互：选包（test/prod）→ 选环境（test/st/prod）→（test 时可选上下文泳道）
+  // DevTools 恒开；-u URL 覆盖不暴露，走终端复制场景
+  {
+    id: 'spark_launch',
+    label: '✨ 启动星火',
+    name: '✨ 启动星火',
+    description: (data: ContextData) => {
+      const swimlane = (data['swimlane'] as DictItem | undefined)?.name ?? '';
+      return swimlane ? `启动牵牛花星火 App（测试环境可带泳道: ${swimlane}）` : '选择包与环境，启动牵牛花星火 App';
+    },
+    requiredKeys: [],
+    icon: icon('spark'),
+    recordHistory: false,
+    requiredInputs: [
+      {
+        key: 'spark_app',
+        label: 'App 包',
+        placeholder: 'test=牵牛花星火(test) / prod=牵牛花星火',
+        fetchOptions: async () => [
+          { name: '牵牛花星火(test)', value: 'test', description: 'com.sankuai.qnhfe.empower.qnhcatdesk.test' },
+          { name: '牵牛花星火', value: 'prod', description: 'com.sankuai.qnhfe.empower.qnhcatdesk' },
+        ],
+      },
+      {
+        key: 'spark_env',
+        label: '环境',
+        placeholder: 'test / st / prod',
+        fetchOptions: async () => [
+          { name: 'test', value: 'test', description: 'qnh.shangou.test.meituan.com（可选泳道）' },
+          { name: 'st', value: 'st', description: 'qnh.shangou.st.meituan.com' },
+          { name: 'prod', value: 'prod', description: 'qnh.meituan.com' },
+        ],
+      },
+      {
+        key: 'spark_lane',
+        label: '泳道（仅 test 环境）',
+        placeholder: '从上下文泳道带入，或跳过',
+        skipIf: (data) => {
+          const env = (data['spark_env'] as DictItem | undefined)?.value;
+          return env !== 'test';   // 非 test 环境跳过泳道
+        },
+        fetchOptions: buildSwimlaneOptions('不指定泳道（测试主干）', '启动到测试主干环境', (code) => `启动到泳道 ${code}`),
+      },
+    ],
+    action: 'spark_launch_action',
+    actionHandler: async (context) => {
+      const app = (context.data['spark_app'] as DictItem | undefined)?.value ?? 'test';
+      const env = (context.data['spark_env'] as DictItem | undefined)?.value ?? 'prod';
+      const lane = (context.data['spark_lane'] as DictItem | undefined)?.value ?? '';
+      const args = ['-a', app, '-e', env];
+      if (env === 'test' && lane) args.push('-l', lane);
+
+      const label = `包=${app} 环境=${env}${lane ? ` 泳道=${lane}` : ''}`;
+      try {
+        const { stdout } = await new Promise<{ stdout: string }>((resolve, reject) => {
+          const { execFile } = require('child_process') as typeof import('child_process');
+          execFile('spark', args, { timeout: 30_000 }, (err, out) => err ? reject(err) : resolve({ stdout: String(out) }));
+        });
+        Logger.info(`spark 启动成功: ${label}`, { stdout: stdout.slice(0, 200) });
+        sendNotification(`星火已启动 (${label})`, 'Spark');
+      } catch (err) {
+        const message = (err as Error).message || String(err);
+        Logger.error(`spark 启动失败: ${label}`, null, { message: message.slice(0, 200) });
+        sendNotification(`星火启动失败: ${message.split('\n')[0]}`, 'Spark');
+      }
+    },
+  },
 ];
 
 // ─── 内部类型（仅此文件使用） ──────────────────────────────────────────────────
