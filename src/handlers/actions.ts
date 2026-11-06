@@ -176,12 +176,11 @@ export default function registerActions(app: Workflow): void {
     let stdout = '';
     let stderr = '';
     // CLI 阶段行如 "[qnh switch] 2/6 EPassport 签发 etoken" → 阶段 2/6 ≈ 30%
-    // pcli 的阶段行 "[qnh switch] N/6 ..." 走 stderr，结果 JSON 走 stdout
-    let stageText = '';
-    child.stderr.on('data', (chunk: Buffer) => {
-      stderr += chunk.toString();
-      stageText += chunk.toString();
-      const stageLine = stageText.split('\n').filter((l) => /\[qnh switch\] (\d)\/6/.test(l)).pop();
+    // pcli 阶段行 "[qnh switch] N/6 ..." 与结果 JSON 均走 stdout
+    child.stdout.on('data', (chunk: Buffer) => {
+      const text = chunk.toString();
+      stdout += text;
+      const stageLine = text.split('\n').filter((l) => /\[qnh switch\] (\d)\/6/.test(l)).pop();
       if (stageLine) {
         const stage = Number(stageLine.match(/\[qnh switch\] (\d)\/6/)![1]);
         const desc = stageLine.replace(/^\[qnh switch\] \d\/6\s*/, '').slice(0, 40);
@@ -190,7 +189,7 @@ export default function registerActions(app: Workflow): void {
         task.update(pct, `${desc}（${stage}/6）`);
       }
     });
-    child.stdout.on('data', (chunk: Buffer) => { stdout += chunk.toString(); });
+    child.stderr.on('data', (chunk: Buffer) => { stderr += chunk.toString(); });
 
     const exitCode = await new Promise<number>((resolve) => {
       child.on('close', (code: number | null) => resolve(code ?? -1));
