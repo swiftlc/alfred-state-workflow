@@ -72,6 +72,12 @@ export const FIELD_LOGIN_ENV_KEY = '_loginEnvKey';
 /** sensing 多选时已选中的 key 集合（JSON 字符串） */
 export const FIELD_SENSING_SELECTED = '_sensingSelected';
 
+/**
+ * 一次性流程 key：feature 输入流收集的参数，用完即弃。
+ * 持久化上下文时统一剥离，避免旧会话残留（如 spark_lane 带着上次的泳道）串到下次启动。
+ */
+export const EPHEMERAL_DATA_KEYS = ['spark_app', 'spark_env', 'spark_lane'];
+
 // ─── 内部任务名 ─────────────────────────────────────────────────────────────────
 
 /** 预加载字典列表的后台 worker 任务名 */
