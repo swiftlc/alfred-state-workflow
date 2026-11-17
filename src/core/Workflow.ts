@@ -3,7 +3,7 @@ import path from 'path';
 import {decodeContext, encodeContext} from './utils';
 import TaskManager from './TaskManager';
 import HistoryManager from './HistoryManager';
-import {EPHEMERAL_DATA_KEYS, DEFAULT_STATE, FIELD_PREFETCH_JOB_ID, FIELD_SILENT_ON_SUCCESS, STATE_PROGRESS} from '../config/constants';
+import {DEFAULT_STATE, FIELD_PREFETCH_JOB_ID, FIELD_SILENT_ON_SUCCESS, STATE_PROGRESS} from '../config/constants';
 import Logger from './Logger';
 import type {ActionHandler, AlfredFilterOutput, AlfredItem, Context, StateHandler, TaskHandler,} from '../types';
 import { iGet, iPost } from './internalHttp';
@@ -75,13 +75,10 @@ class Workflow {
 
   async saveContext(context: Partial<Context>): Promise<void> {
     try {
-      const data = { ...(context.data ?? {}) };
-      // 一次性流程参数不进持久层，防止旧值跨会话残留
-      for (const k of EPHEMERAL_DATA_KEYS) delete data[k];
       const contextToSave = {
         ...context,
         state: context.state ?? DEFAULT_STATE,
-        data,
+        data: context.data ?? {},
         timestamp: Date.now(),
       };
       await iPost('/internal/context', contextToSave);
@@ -93,10 +90,6 @@ class Workflow {
   async loadContext(): Promise<Context> {
     try {
       const ctx = await iGet<Context | null>('/internal/context');
-      if (ctx?.data) {
-        // 兼容旧版本已落盘的一次性参数
-        for (const k of EPHEMERAL_DATA_KEYS) delete ctx.data[k];
-      }
       return ctx ?? { state: DEFAULT_STATE, data: {} };
     } catch {
       return { state: DEFAULT_STATE, data: {} };
@@ -302,14 +295,11 @@ class Workflow {
     if (handler) {
       try {
         if (context.historyTitle && context.recordHistory !== false) {
-          // 历史快照同样剔除一次性流程参数，避免回放时带上旧值
-          const historyData = { ...(context.data ?? {}) };
-          for (const k of EPHEMERAL_DATA_KEYS) delete historyData[k];
           await HistoryManager.addHistory({
             title: context.historyTitle,
             subtitle: context.historySubtitle,
             action,
-            data: historyData,
+            data: context.data,
             copyValue: context.copyValue,
             copyName: context.copyName,
             copyKey: context.copyKey,

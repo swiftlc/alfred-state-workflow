@@ -59,8 +59,7 @@ const DICTS: DictCategory[] = [
 class DictService {
   /** 字典列表的统一缓存 key，外部需要清缓存时通过此方法获取，避免命名分散 */
   static getCacheKey(dictKey: string, suffix?: string): string {
-    // v2：条目结构精简（仅 id/name/value/description），与旧缓存不兼容
-    return suffix ? `dict_items_v2_${dictKey}:${suffix}` : `dict_items_v2_${dictKey}`;
+    return suffix ? `dict_items_${dictKey}:${suffix}` : `dict_items_${dictKey}`;
   }
 
   /** 计算指定字典的实际缓存 key（供需要精确清缓存的调用方使用） */
@@ -117,13 +116,9 @@ class DictService {
             { params: { categoryKey: dictKey } }
           );
           if (response && response.code === 0 && Array.isArray(response.data)) {
-            // 只保留进上下文的必要字段：整条字典行会被 Base64 编码进每个 Alfred item 的 arg，
-            // metadata/createdAt/sortOrder 等冗余字段会让调试日志体积膨胀数倍
             return response.data.map((item) => ({
-              id: String(item.id ?? ''),
+              ...item,
               name: (item['title'] as string | undefined) ?? (item.value as string | undefined) ?? '',
-              value: String(item.value ?? ''),
-              description: (item.description as string | undefined) ?? '',
             }));
           }
           return dictConfig?.fallbackItems ?? [];
