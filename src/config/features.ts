@@ -3,15 +3,17 @@ import PluginManager from '../core/PluginManager';
 import {http} from '../core/HttpClient';
 import Logger from '../core/Logger';
 import CacheManager from '../core/CacheManager';
-import {copyToClipboard, openUrl, sendNotification, encodeContext} from '../core/utils';
+import {copyToClipboard, openUrl, pasteSequence, sendNotification, encodeContext} from '../core/utils';
 import {icon} from '../core/icons';
-import {PROXY_BASE_URL, DEFAULT_STATE, FIELD_CURRENT_DICT, FIELD_CURRENT_SELECTED, FIELD_LOGIN_ENV_KEY, LOGIN_ENV_CONFIGS, OCTO_BASE_URL, JUMPER_BASE_URL, CARGO_DEV_BASE_URL, OCTO_INVOKE_URL, TENANT_EMPOWER_APPKEY, TASK_LOGIN, TASK_LOGIN_ENV, STATE_SHEPHERD_RESULT, STATE_SHEPHERD_SEARCH, TASK_SONIC_DEPLOY, TASK_SAPP_LOGIN, FIELD_SONIC_MACHINE, FIELD_SONIC_PROJECT_ROOT, FIELD_SONIC_MODULE} from './constants';
+import {PROXY_BASE_URL, DEFAULT_STATE, FIELD_CURRENT_DICT, FIELD_CURRENT_SELECTED, FIELD_LOGIN_ENV_KEY, LOGIN_ENV_CONFIGS, OCTO_BASE_URL, JUMPER_BASE_URL, CARGO_DEV_BASE_URL, OCTO_INVOKE_URL, TENANT_EMPOWER_APPKEY, TASK_LOGIN, TASK_LOGIN_ENV, STATE_SHEPHERD_RESULT, STATE_SHEPHERD_SEARCH, TASK_SONIC_DEPLOY, STATE_ACTION_MENU, FIELD_SONIC_MACHINE, FIELD_SONIC_PROJECT_ROOT, FIELD_SONIC_MODULE} from './constants';
 import SonicConfigManager from '../core/SonicConfigManager';
 import {createPersistentQueryHandler} from '../core/persistentQuery';
 import {iGet} from '../core/internalHttp';
 import {resolveQueryDatetime} from '../core/timeUtils';
 import dictService, {DictService} from '../services/dictService';
-import type {ContextData, DictItem, Feature} from '../types';
+import * as multicaService from '../services/multicaService';
+import * as qpService from '../services/qpService';
+import type {ActionHandler, ContextData, DictItem, Feature} from '../types';
 
 export {PROXY_BASE_URL};
 
@@ -47,112 +49,303 @@ function buildSwimlaneOptions(
  * - action:        对应执行动作名称（在 handlers/actions.ts 中注册）
  * - type:          split_by_dict 表示对所有已选字典项各生成一个条目
  */
+/** qp 所有菜单动作共用一个 handler：按 context.op 分发 */
+const qpRunHandler: ActionHandler = async (context) => {
+  const op = String(context['op'] ?? '');
+  const row = (context['row'] ?? {}) as qpService.QpRowRef;
+  const envText = qpService.envLabel(row.env);
+  const label = row.kind === 'tenant'
+    ? `${row.name} · ${envText}`
+    : `${row.username} · ${row.tenantName ?? ''} · ${envText}`;
+
+  // 填入：不限制应用，只防「Alfred 还没退焦」和「没有辅助功能权限」两种打空的情况
+  const fill = (steps: (string | 'tab')[], fallback: string, what: string): void => {
+    const res = pasteSequence(steps);
+    if (res.allowed && res.ok) {
+      sendNotification(`已填入${what} · ${label}`, 'QuickPass');
+      return;
+    }
+    copyToClipboard(fallback);
+    if (!res.allowed) {
+      sendNotification(`Alfred 还没退焦，已复制${what}，手动粘贴一下`, 'QuickPass');
+    } else {
+      sendNotification(`填入未生效（检查 Alfred 的辅助功能权限），已复制${what}`, 'QuickPass');
+    }
+  };
+
+  try {
+    switch (op) {
+      case 'copy_password': {
+        const pwd = await qpService.getPassword(String(row.id ?? ''));
+        if (!pwd) {
+          sendNotification(`没取到密码 · ${label}`, 'QuickPass');
+          return;
+        }
+        copyToClipboard(pwd);
+        sendNotification(`已复制密码 · ${label}`, 'QuickPass');
+        return;
+      }
+      case 'copy_username':
+        copyToClipboard(String(row.username ?? ''));
+        sendNotification(`已复制账号 · ${label}`, 'QuickPass');
+        return;
+      case 'copy_both': {
+        const pwd = await qpService.getPassword(String(row.id ?? ''));
+        if (!pwd) {
+          sendNotification(`没取到密码 · ${label}`, 'QuickPass');
+          return;
+        }
+        copyToClipboard(`${row.username}/${pwd}`);
+        sendNotification(`已复制账号/密码 · ${label}`, 'QuickPass');
+        return;
+      }
+      case 'copy_json': {
+        const acc = await qpService.getAccount(String(row.id ?? ''));
+        if (!acc) {
+          sendNotification(`没取到账号信息 · ${label}`, 'QuickPass');
+          return;
+        }
+        const payload = {
+          username: acc.username,
+          password: acc.password,
+          label: acc.label,
+          env: acc.env,
+          envLabel: qpService.envLabel(acc.env),
+          system: acc.system,
+          accountId: acc.accountId ?? null,
+          tags: acc.tags ?? [],
+          note: acc.note ?? '',
+          tenant: {
+            tenantId: acc.tenantId ?? null,
+            name: acc.tenantName ?? null,
+            env: acc.env,
+          },
+        };
+        copyToClipboard(JSON.stringify(payload, null, 2));
+        sendNotification(`已复制完整信息（JSON） · ${label}`, 'QuickPass');
+        return;
+      }
+      case 'copy_tenant_json': {
+        const payload = {
+          tenantId: row.tenantId ?? null,
+          name: row.name,
+          env: row.env,
+          envLabel: qpService.envLabel(row.env),
+          accountCount: row.accountCount ?? null,
+          note: row.note ?? '',
+        };
+        copyToClipboard(JSON.stringify(payload, null, 2));
+        sendNotification(`已复制租户信息（JSON） · ${label}`, 'QuickPass');
+        return;
+      }
+      case 'copy_tenant_name':
+        copyToClipboard(row.name);
+        sendNotification(`已复制租户名 · ${label}`, 'QuickPass');
+        return;
+      case 'copy_tenant_id':
+        copyToClipboard(String(row.tenantId ?? ''));
+        sendNotification(`已复制 tenant_id · ${label}`, 'QuickPass');
+        return;
+      case 'fill_tenant_id': {
+        const tenantId = String(row.tenantId ?? '');
+        if (!tenantId) {
+          sendNotification('这个租户没有 tenant_id', 'QuickPass');
+          return;
+        }
+        fill([tenantId], tenantId, 'tenant_id');
+        return;
+      }
+      case 'fill_user':
+        fill([String(row.username ?? '')], String(row.username ?? ''), '账号');
+        return;
+      case 'fill_pass':
+      case 'fill_both': {
+        const pwd = await qpService.getPassword(String(row.id ?? ''));
+        if (!pwd) {
+          sendNotification(`没取到密码 · ${label}`, 'QuickPass');
+          return;
+        }
+        if (op === 'fill_pass') {
+          fill([pwd], pwd, '密码');
+        } else {
+          fill([String(row.username ?? ''), 'tab', pwd], `${row.username}/${pwd}`, '账号+密码');
+        }
+        return;
+      }
+      default:
+        Logger.error(`[qp] 未知动作: ${op}`, null, {row});
+        sendNotification(`未知动作: ${op}`, 'QuickPass');
+    }
+  } catch (err) {
+    const message = (err as Error).message || String(err);
+    Logger.error('[qp] 动作执行失败', err as Error, {op, message: message.slice(0, 300)});
+    sendNotification(`执行失败：${message.slice(0, 120)}`, 'QuickPass');
+  }
+};
+
 const builtInFeatures: Feature[] = [
-  // ─── 星火 App 启动（spark CLI：~/.local/bin/spark）───────────────────────────
-  // 交互：选包（test/prod）→ 选环境（test/st/prod）→（test 时选泳道，上下文泳道预选）
-  // DevTools 恒开；-u URL 覆盖走终端
+  // ─── QuickPass（qp）────────────────────────────────────────────────────────
+  // 一个入口 → 四个桶（线上/线下 × 租户/账号）→ 记录 → 二级动作菜单
+  // 桶选完环境就锁死；密码不在列表里传，用到时按 id 单独取
+  {
+    id: 'qp',
+    name: 'QuickPass',
+    description: '账号 / 租户：复制、填登录页',
+    requiredKeys: [],
+    action: 'qp_run',
+    icon: icon('qp'),
+    recordHistory: false,
+    requiredInputs: [
+      {
+        key: 'qp_bucket',
+        label: '范围',
+        placeholder: '选线上 / 线下的租户或账号',
+        disableManualInput: true,
+        fetchOptions: () => qpService.listBuckets(),
+      },
+      {
+        key: 'qp_pick',
+        label: '记录',
+        placeholder: '搜索账号 / 租户 / 拼音',
+        disableManualInput: true,
+        // 选中记录后进入二级动作菜单（独立一屏，带返回）
+        nextState: STATE_ACTION_MENU,
+        fetchOptions: (_query, data) => {
+          const raw = String((data['qp_bucket'] as DictItem | undefined)?.value ?? '');
+          const [env, kind] = raw.split('|');
+          return qpService.listOptions((kind as 'account' | 'tenant') || 'account', env);
+        },
+      },
+    ],
+    menu: (data) => qpService.buildMenu(data['qp_pick']),
+    actionHandler: qpRunHandler,
+  },
+
+  // ─── Multica 新建任务（指派给小队 / 独立智能体）──────────────────────────────
+  // 交互：wf → 「新建 Multica 任务」→ 输入标题 → 选指派人（小队在前、独立智能体在后）
+  // 认证与工作区见 src/services/multicaService.ts（data/multica.json / 环境变量 / Keychain）
+  {
+    id: 'multica_new_issue',
+    name: '新建 Multica 任务',
+    description: '创建 issue 并指派给小队 / 独立智能体',
+    requiredKeys: [],
+    action: 'multica_new_issue',
+    icon: icon('multica'),
+    recordHistory: false,
+    requiredInputs: [
+      {
+        key: 'multica_issue_title',
+        label: '任务标题',
+        placeholder: '输入任务标题，回车进入下一步',
+      },
+      {
+        key: 'multica_assignee',
+        label: '分配给',
+        placeholder: '搜索小队 / 智能体',
+        // 只能从列表选：拼错的名字会变成一次无效指派
+        disableManualInput: true,
+        // 不用框架的 cacheKey 非阻塞预取：那条路径请求失败时只会一直空转，
+        // 同步路径会把错误渲染成「加载失败，点击重试」，配置错了能立刻看见。
+        // 但同步路径每个按键都会重跑一次接口，所以在自己这层加个 5 分钟的
+        // 本地缓存，缓存冷的时候才真打接口。
+        fetchOptions: async () => {
+          const cached = await CacheManager.get<DictItem[]>('multica:assignees');
+          if (cached) return cached;
+          const items = await multicaService.listAssignees(multicaService.resolveConfig());
+          await CacheManager.set('multica:assignees', items, 5 * 60 * 1000);
+          return items;
+        },
+      },
+    ],
+    actionHandler: async (context) => {
+      const title = String(((context.data['multica_issue_title'] as DictItem | undefined)?.value ?? '')).trim();
+      const picked = context.data['multica_assignee'] as DictItem | undefined;
+      const assigneeValue = String(picked?.value ?? '');
+      const assigneeName = picked?.name ?? '不分配';
+      if (!title) {
+        sendNotification('任务标题为空，未创建', 'Multica');
+        return;
+      }
+      try {
+        const issue = await multicaService.createIssue(multicaService.resolveConfig(), title, assigneeValue);
+        copyToClipboard(issue.url);
+        sendNotification(`${issue.identifier} → ${assigneeName}（链接已复制）`, 'Multica 任务已创建');
+      } catch (err) {
+        const message = (err as Error).message || String(err);
+        Logger.error('[multica] 创建任务失败', err as Error, {message: message.slice(0, 300)});
+        sendNotification(`创建失败：${message.slice(0, 160)}`, 'Multica');
+      }
+    },
+  },
+
+  // ─── 启动星火（spark CLI：~/.local/bin/spark）────────────────────────────────
+  // 主菜单只有一个入口，点进去再选环境：线上 ST / 线上 Prod / 测试（走泳道）
   {
     id: 'spark_launch',
-    label: '✨ 启动星火',
-    name: '✨ 启动星火',
+    label: '星火启动',
+    name: '星火启动',
     description: '启动牵牛花星火 App',
     requiredKeys: [],
     icon: icon('spark'),
     recordHistory: false,
     requiredInputs: [
       {
-        key: 'spark_app',
-        label: 'App 包',
-        placeholder: 'test / prod',
-        fetchOptions: async () => [
-          { name: '牵牛花星火(test)', value: 'test', description: 'test 包' },
-          { name: '牵牛花星火', value: 'prod', description: '生产包' },
-        ],
-      },
-      {
-        key: 'spark_env',
+        key: 'spark_target',
         label: '环境',
-        placeholder: 'test / st / prod',
-        fetchOptions: async (_query, contextData) => {
-          const ctxLane = contextData['swimlane'] as DictItem | undefined;
-          return [
-            // test + 上下文有泳道：描述里回显将使用的泳道（autoValue 直达执行）
-            { name: 'test', value: 'test', description: ctxLane?.value ? `测试环境 → 泳道: ${ctxLane.name}` : '测试环境（选泳道）' },
-            { name: 'st', value: 'st', description: 'ST 预发' },
-            { name: 'prod', value: 'prod', description: '生产环境' },
-          ];
-        },
+        placeholder: '线上 ST / 线上 Prod / 测试',
+        disableManualInput: true,
+        fetchOptions: async () => [
+          {name: '线上 · ST', value: 'prod:st', description: '线上包 · ST 预发环境', icon: icon('sparkProd')},
+          {name: '线上 · Prod', value: 'prod:prod', description: '线上包 · 生产环境', icon: icon('sparkProd')},
+          {name: '测试 · 泳道', value: 'test:test', description: '测试包 · 用上下文泳道，或下一步选', icon: icon('sparkTest')},
+        ],
       },
       {
         key: 'spark_lane',
         label: '泳道',
         placeholder: '选择泳道，或输入泳道 code',
-        // 非 test 环境跳过——选 st/prod 后直接执行
-        skipIf: (data) => (data['spark_env'] as DictItem | undefined)?.value !== 'test',
-        // 上下文有泳道：自动取值（上一步的选项将直接渲染为可执行，无额外回车）
+        // 非 test 跳过；test 且上下文有泳道时 autoValue 直接带走
+        skipIf: (data) => (data['spark_target'] as DictItem | undefined)?.value !== 'test:test',
         autoValue: (data) => (data['swimlane'] as DictItem | undefined)?.value
           ? (data['swimlane'] as DictItem)
           : undefined,
-        // 无上下文泳道：进本地泳道字典全量选择
         fetchOptions: async () => {
           const lanes = await dictService.getDictionaryItems('swimlane') ?? [];
-          const options: DictItem[] = lanes.map((l) => ({
-            name: l.name, value: l.value,
-          }));
-          options.push({ name: '测试主干（不指定泳道）', value: '' });
+          const options: DictItem[] = lanes.map((l) => ({name: l.name, value: l.value}));
+          options.push({name: '测试主干（不指定泳道）', value: ''});
           return options;
         },
       },
     ],
     action: 'spark_launch_action',
     actionHandler: async (context) => {
-      const app = (context.data['spark_app'] as DictItem | undefined)?.value ?? 'test';
-      const env = (context.data['spark_env'] as DictItem | undefined)?.value ?? 'test';
-      // 泳道优先取输入步收集值；直接执行路径（未过 input_state 的 autoValue 注入）回退上下文泳道
+      const target = String((context.data['spark_target'] as DictItem | undefined)?.value ?? 'prod:st');
+      const [app, env] = target.split(':') as ['prod' | 'test', 'st' | 'prod' | 'test'];
       const lane = (context.data['spark_lane'] as DictItem | undefined)?.value
         ?? ((context.data['swimlane'] as DictItem | undefined)?.value ?? '');
 
       const args = ['-a', app, '-e', env];
       if (env === 'test' && lane) args.push('-l', lane);
-
       const label = `包=${app} 环境=${env}${lane ? ` 泳道=${lane}` : ''}`;
       try {
-        const { stdout } = await new Promise<{ stdout: string }>((resolve, reject) => {
-          const { execFile } = require('child_process') as typeof import('child_process');
-          // Alfred 的 Run Script 环境 PATH 不含 ~/.local/bin，必须绝对路径
-          execFile('/Users/liucheng/.local/bin/spark', args, { timeout: 30_000 }, (err, out) => err ? reject(err) : resolve({ stdout: String(out) }));
+        const {execFile} = require('child_process') as typeof import('child_process');
+        // Alfred 的 Run Script 环境 PATH 不含 ~/.local/bin，必须绝对路径
+        const {stdout} = await new Promise<{stdout: string}>((resolve, reject) => {
+          execFile('/Users/liucheng/.local/bin/spark', args, {timeout: 30_000},
+            (err, out) => err ? reject(err) : resolve({stdout: String(out)}));
         });
-        Logger.info(`spark 启动成功: ${label}`, { stdout: stdout.slice(0, 200) });
+        Logger.info(`spark 启动成功: ${label}`, {stdout: stdout.slice(0, 200)});
+        sendNotification(`已启动 ${label}`, '星火');
       } catch (err) {
         const message = (err as Error).message || String(err);
-        Logger.error(`spark 启动失败: ${label}`, null, { message: message.slice(0, 200) });
+        Logger.error(`spark 启动失败: ${label}`, null, {message: message.slice(0, 200)});
+        sendNotification(`启动失败：${message.slice(0, 120)}`, '星火');
       }
     },
   },
-
-  // ─── S App 免密登录（pcli qnh tenant switch：绑定 mis→租户→签 etoken→sso-dx URI→Bark 推 iPhone）───
-  // 交互同租户登录：requiredKeys 依赖上下文租户；耗时全链走后台任务，CLI stdout 逐行喂阶段进度
-  {
-    id: 'sapp_free_login',
-    label: '📱 S App 免密登录',
-    name: '📱 S App 免密登录',
-    description: (data: ContextData) => {
-      const tenant = data['tenant'] as DictItem | undefined;
-      return tenant?.value ? `免密登录 ${tenant.name}` : '选租户免密登录';
-    },
-    requiredKeys: ['tenant'],
-    showAlways: true,
-    icon: icon('spark'),
-    recordHistory: false,
-    action: 'sapp_free_login',
-    actionHandler: async (context, wf) => {
-      await wf.startTask(TASK_SAPP_LOGIN, context);
-    },
-  },
-
   {
     id: 'tenant_swimlane_login',
-    name: '🚀租户泳道登录',
+    name: '租户泳道登录',
     description: '',
     requiredKeys: ['tenant', 'swimlane'],
     action: 'login',
@@ -163,7 +356,7 @@ const builtInFeatures: Feature[] = [
   },
   {
     id: 'tenant_base_login',
-    name: '🔐 租户 base 登录',
+    name: '租户 base 登录',
     description: '选择环境（测试主干 / ST / Prod）登录',
     requiredKeys: ['tenant'],
     showAlways: true,
@@ -188,32 +381,32 @@ const builtInFeatures: Feature[] = [
   },
   {
     id: 'jump_qnh_management',
-    name: '🌐 牵牛花M端跳转',
-    description: '',
+    name: '牵牛花M端跳转',
+    description: '打开管理端',
     requiredKeys: ['swimlane'],
     action: 'jump_qnh_management',
     type: 'open_url',
     urlTemplate: (data: ContextData) =>
       `https://${(data['swimlane'] as DictItem).value}-sl-management.shangou.test.meituan.com/`,
-    icon: icon('search'),
+    icon: icon('flower'),
   },
   {
     id: 'jump_qnh',
-    name: '🌐 牵牛花跳转',
-    description: '',
+    name: '牵牛花跳转',
+    description: '打开牵牛花 Web 端',
     requiredKeys: ['swimlane'],
     action: 'jump_qnh',
     type: 'open_url',
     urlTemplate: (data: ContextData) =>
       `https://${(data['swimlane'] as DictItem).value}-sl-qnh.shangou.test.meituan.com/`,
-    icon: icon('search'),
+    icon: icon('flower'),
   },
   {
     id: 'copy_dict_value',
-    label: '📋 复制字典值',
+    label: '复制字典值',
     icon: icon('cache'),
     name: (data: ContextData) =>
-      `📋 复制 ${(data[FIELD_CURRENT_DICT] as DictItem | undefined)?.name ?? ''}: ${(data[FIELD_CURRENT_SELECTED] as DictItem | undefined)?.name ?? ''}`,
+      `复制 ${(data[FIELD_CURRENT_DICT] as DictItem | undefined)?.name ?? ''}: ${(data[FIELD_CURRENT_SELECTED] as DictItem | undefined)?.name ?? ''}`,
     description: (data: ContextData) =>
       `将 ${(data[FIELD_CURRENT_DICT] as DictItem | undefined)?.name ?? ''} [${(data[FIELD_CURRENT_SELECTED] as DictItem | undefined)?.name ?? ''}] 复制到剪切板`,
     requiredKeys: [],
@@ -223,7 +416,7 @@ const builtInFeatures: Feature[] = [
   },
   {
     id: 'view_swimlane_machines',
-    name: '🖥️ 泳道机器查看',
+    name: '泳道机器查看',
     description: '查看当前泳道下的机器状态',
     requiredKeys: ['swimlane'],
     icon: icon('task'),
@@ -275,13 +468,13 @@ const builtInFeatures: Feature[] = [
   },
   {
     id: 'view_appkey_machines',
-    name: () => `🖥️ appkey 机器列表`,
+    name: () => `appkey 机器列表`,
     description: (data: ContextData) => {
       const appkey = data['appkey'] as DictItem | undefined;
       return `${appkey ? ` ${appkey.name}` : ''}`;
     },
     requiredKeys: ['appkey'],
-    icon: icon('task'),
+    icon: icon('machines'),
     requiredInputs: [
       {
         key: 'appkey_node',
@@ -311,8 +504,8 @@ const builtInFeatures: Feature[] = [
                 const statusText = node.status === 0 ? '正常' : `异常(${node.status})`;
                 const swimlaneText = node.swimlane || 'default';
                 return {
-                  name: hit ? `★ ${node.ip} | ${swimlaneText}` : `${node.ip} | ${swimlaneText}`,
-                  description: hit ? `⬆ 当前泳道  状态: ${statusText}` : `状态: ${statusText}`,
+                  name: hit ? ` ${node.ip} | ${swimlaneText}` : `${node.ip} | ${swimlaneText}`,
+                  description: hit ? `当前泳道  状态: ${statusText}` : `状态: ${statusText}`,
                   value: node as unknown as string,
                 };
               };
@@ -336,8 +529,8 @@ const builtInFeatures: Feature[] = [
         disableManualInput: true,
         fetchOptions: async (): Promise<DictItem[]> => {
           return [
-            { name: '🔗 跳转节点', value: 'jump', description: '通过 SSH 跳板机连接该节点' },
-            { name: '📋 查看服务方法', value: 'view_methods', description: '查看该节点暴露的 Thrift 服务方法列表' },
+            { name: '跳转节点', value: 'jump', description: '通过 SSH 跳板机连接该节点' },
+            { name: '查看服务方法', value: 'view_methods', description: '查看该节点暴露的 Thrift 服务方法列表' },
           ];
         },
       },
@@ -404,7 +597,7 @@ const builtInFeatures: Feature[] = [
   },
   {
     id: 'query_tenant_poi',
-    name: '🏪 查询租户门店',
+    name: '查询租户门店',
     description: '查询当前租户下的门店列表',
     requiredKeys: ['tenant'],
     icon: icon('search'),
@@ -512,7 +705,7 @@ const builtInFeatures: Feature[] = [
     id: 'shepherd_query',
     name: (data: ContextData) => {
       const route = data['route'] as DictItem | undefined;
-      return `🛣️ Shepherd 接口查询: ${route?.value ?? ''}`;
+      return `Shepherd 接口查询: ${route?.value ?? ''}`;
     },
     description: '查询 Shepherd 网关接口配置信息',
     requiredKeys: ['route'],
@@ -535,7 +728,7 @@ const builtInFeatures: Feature[] = [
   // ─── Shepherd 接口全量搜索 ────────────────────────────────────────────────────
   {
     id: 'shepherd_search',
-    name: '🔍 Shepherd 接口搜索',
+    name: 'Shepherd 接口搜索',
     description: '全量搜索 Shepherd 网关所有接口（输入 sh 触发）',
     requiredKeys: [],
     showWhen: { queryContains: 'sh' },
@@ -558,14 +751,14 @@ const builtInFeatures: Feature[] = [
 
   {
     id: 'sonic_hot_deploy',
-    name: '🔥 Sonic 热部署',
+    name: 'Sonic 热部署',
     description: (data: ContextData) => {
       const swimlane = (data['swimlane'] as DictItem | undefined)?.value ?? '';
       return swimlane ? `部署未提交 Java 变更 → 泳道 ${swimlane}` : '部署未提交 Java 变更 → 主干';
     },
     requiredKeys: ['appkey', 'swimlane'],
     showAlways: true,   // 缺少依赖时也展示，引导配置
-    icon: icon('task'),
+    icon: icon('sonic'),
     // 无 requiredInputs：全自动，不弹表单
     action: 'sonic_hot_deploy',
     actionHandler: async (context, wf) => {

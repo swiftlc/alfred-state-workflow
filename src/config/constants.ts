@@ -11,6 +11,8 @@ export const STATE_PROGRESS = 'progress';
 export const STATE_MANAGE = 'manage';
 export const STATE_SELECT_DICT = 'select_dict';
 export const STATE_INPUT = 'input_state';
+/** 通用二级动作菜单（由 feature.menu 提供条目） */
+export const STATE_ACTION_MENU = 'action_menu';
 export const STATE_SPLIT_FEATURE = 'split_feature';
 export const STATE_HISTORY_MANAGE = 'history_manage';
 export const STATE_TASK_MANAGE = 'task_manage';
@@ -95,7 +97,7 @@ export const TASK_SAPP_LOGIN = 'sapp_login_task';
 
 // ─── Sonic 热部署内部字段 ─────────────────────────────────────────────────────
 
-/** 热部署选中的目标机器 IP（'_all_' 表示当前泳道全部机器） */
+/** 热部署选中的目标机器 IP（'_all_'表示当前泳道全部机器） */
 export const FIELD_SONIC_MACHINE     = '_sonicMachine';
 /** 热部署 Java 项目根目录（用户输入，持久化到 SonicConfigManager） */
 export const FIELD_SONIC_PROJECT_ROOT = '_sonicProjectRoot';
@@ -139,17 +141,17 @@ export interface LoginEnvConfig {
 /** 各环境登录配置，key 对应 _loginEnvKey.value */
 export const LOGIN_ENV_CONFIGS: Record<string, LoginEnvConfig> = {
   test_trunk: {
-    label: '🧪 测试主干',
+    label: '测试主干',
     managementUrl: `https://management.shangou.test.meituan.com${MANAGEMENT_PATH}`,
     redirectUrl: 'https://qnh.shangou.test.meituan.com/api/v1/sso/loginRedirect',
   },
   st: {
-    label: '🌿 ST',
+    label: 'ST',
     managementUrl: `https://management.shangou.st.meituan.com${MANAGEMENT_PATH}`,
     redirectUrl: 'https://qnh.shangou.st.meituan.com/api/v1/sso/loginRedirect',
   },
   prod: {
-    label: '🚀 Prod',
+    label: 'Prod',
     managementUrl: `https://management.vip.sankuai.com${MANAGEMENT_PATH}`,
     redirectUrl: 'https://qnh.meituan.com/api/v1/sso/loginRedirect',
   },

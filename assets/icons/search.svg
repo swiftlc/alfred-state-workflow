@@ -1,12 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- 背景 -->
-  <rect width="512" height="512" rx="108" fill="#FFF7ED"/>
-
-  <!-- 放大镜圆圈 -->
-  <circle cx="216" cy="216" r="116" fill="none" stroke="#FF6600" stroke-width="28"/>
-
-  <!-- 放大镜手柄 -->
-  <line x1="302" y1="302" x2="392" y2="392"
-        stroke="#FF6600" stroke-width="28" stroke-linecap="round"/>
+  <rect width="512" height="512" rx="108" fill="#F3F4F6"/>
+  <circle cx="224" cy="224" r="106" fill="none" stroke="#111827" stroke-width="28"/>
+  <path d="M302 302l96 96" fill="none" stroke="#111827" stroke-width="32" stroke-linecap="round"/>
 </svg>
-

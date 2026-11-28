@@ -1,19 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- 背景 -->
-  <rect width="512" height="512" rx="108" fill="#FFF7ED"/>
-
-  <!-- 进度圆环背景 -->
-  <circle cx="256" cy="256" r="140" fill="none" stroke="#FFE0C0" stroke-width="28"/>
-
-  <!-- 进度弧（顺时针从顶部） -->
-  <circle cx="256" cy="256" r="140" fill="none"
-          stroke="#FF6600" stroke-width="28"
-          stroke-linecap="round"
-          stroke-dasharray="659 879"
-          stroke-dashoffset="220"
-          transform="rotate(-90 256 256)"/>
-
-  <!-- 中心：播放/执行三角形 -->
-  <polygon points="224,196 224,316 348,256" fill="#FF6600"/>
+  <rect width="512" height="512" rx="108" fill="#F3F4F6"/>
+  <path d="M144 96h224M144 416h224" fill="none" stroke="#111827" stroke-width="26" stroke-linecap="round"/>
+  <path d="M168 96c0 84 88 160 88 160s88-76 88-160" fill="none" stroke="#111827" stroke-width="26" stroke-linejoin="round"/>
+  <path d="M168 416c0-84 88-160 88-160s88 76 88 160" fill="none" stroke="#111827" stroke-width="26" stroke-linejoin="round"/>
+  <path d="M212 372h88" fill="none" stroke="#111827" stroke-width="26" stroke-linecap="round"/>
 </svg>
-

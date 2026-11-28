@@ -63,7 +63,7 @@ class Workflow {
   // ─── Alfred 触发 ─────────────────────────────────────────────────────────────
 
   triggerAlfred(arg: string): void {
-    const script = `tell application id "com.runningwithcrayons.Alfred" to run trigger "${this.triggerName}" in workflow "${this.bundleId}" with argument "${arg}"`;
+    const script = `tell application id "com.runningwithcrayons.Alfred"to run trigger "${this.triggerName}"in workflow "${this.bundleId}"with argument "${arg}"`;
     try {
       execSync(`osascript -e '${script}'`);
     } catch (e) {
@@ -219,7 +219,7 @@ class Workflow {
     if (!handler) {
       Logger.error(`State not found: ${stateName}`, null, { context });
       console.log(
-        JSON.stringify({ items: [{ title: 'Error', subtitle: `State '${stateName}' not found` }] })
+        JSON.stringify({ items: [{ title: 'Error', subtitle: `State '${stateName}'not found` }] })
       );
       return;
     }
@@ -238,7 +238,7 @@ class Workflow {
       console.log(
         JSON.stringify({
           items: [
-            this.createItem('⚠️ 发生错误', (err as Error).message, 'open_log', {
+            this.createItem('发生错误', (err as Error).message, 'open_log', {
               error: (err as Error).message,
             }),
           ],
@@ -315,7 +315,14 @@ class Workflow {
           // 将 action 携带的 data 与持久化上下文的 data 合并，action data 优先覆盖
           const persisted = await this.loadContext();
           const mergedData = { ...persisted.data, ...(context.data ?? {}) };
-          await this.saveContext({ state: DEFAULT_STATE, data: mergedData });
+          // retainState：动作做完把上下文留在原 state（下次唤起还停在同一个列表/菜单）
+          const retain = context.retainState === true && typeof context.state === 'string' && !!context.state;
+          await this.saveContext({
+            state: retain ? (context.state as string) : DEFAULT_STATE,
+            data: mergedData,
+            // 留住 state 时 pendingAction 也要留住，否则下次唤起找不到对应的 feature
+            ...(retain ? { pendingAction: context.pendingAction, inputIndex: context.inputIndex } : {}),
+          });
         }
       } catch (err) {
         Logger.error(`Action execution failed: ${action}`, err as Error, { context });

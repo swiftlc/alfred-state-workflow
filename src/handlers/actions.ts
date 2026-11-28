@@ -176,7 +176,7 @@ export default function registerActions(app: Workflow): void {
     let stdout = '';
     let stderr = '';
     // CLI 阶段行如 "[qnh switch] 2/6 EPassport 签发 etoken" → 阶段 2/6 ≈ 30%
-    // pcli 阶段行 "[qnh switch] N/6 ..." 与结果 JSON 均走 stdout
+    // pcli 阶段行 "[qnh switch] N/6 ..."与结果 JSON 均走 stdout
     child.stdout.on('data', (chunk: Buffer) => {
       const text = chunk.toString();
       stdout += text;
@@ -719,11 +719,11 @@ export default function registerActions(app: Workflow): void {
 
     if (fail.length === 0) {
       const msg = `${javaFiles.length} 个文件 · ${deployedClasses} class · ${ok.length} 台机器`;
-      sendNotification('🔥 Sonic 热部署成功', msg);
+      sendNotification('Sonic 热部署成功', msg);
       await task.update(100, msg);
     } else {
       const failList = fail.map(r => `${r.host}: ${r.message}`).join(' | ');
-      sendNotification('⚠️ Sonic 部分失败', summary);
+      sendNotification('Sonic 部分失败', summary);
       await task.update(100, `${summary} — ${failList}`);
     }
   });

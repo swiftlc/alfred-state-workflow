@@ -6,3 +6,5 @@ docs/
 CLAUDE.local.md
 .superpowers/.claude/
 .superpowers/
+.DS_Store
+assets/icons/draft/

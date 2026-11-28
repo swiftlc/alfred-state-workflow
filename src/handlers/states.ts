@@ -10,6 +10,7 @@ import {
   STATE_MANAGE,
   STATE_SELECT_DICT,
   STATE_INPUT,
+  STATE_ACTION_MENU,
   STATE_SPLIT_FEATURE,
   STATE_HISTORY_MANAGE,
   STATE_TASK_MANAGE,
@@ -46,11 +47,11 @@ import TaskManager from '../core/TaskManager';
 import HistoryManager from '../core/HistoryManager';
 import WorkspaceManager, {WorkspaceManager as WorkspaceManagerClass} from '../core/WorkspaceManager';
 import AliasManager from '../core/AliasManager';
-import {matchQuery, matchQueryOpts, SPINNERS, makeLoadingOutput, spawnIfNotLoading} from '../core/utils';
+import {matchQuery, matchQueryOpts, SPINNERS, makeLoadingOutput, spawnIfNotLoading, stripEmoji} from '../core/utils';
 import {startWithCacheCheck} from '../core/persistentQuery';
 import Icons, {icon} from '../core/icons';
 import type Workflow from '../core/Workflow';
-import type {AlfredItem, Context, ContextData, DictItem, Feature} from '../types';
+import type {AlfredItem, Context, ContextData, DictItem, Feature, MenuSpec} from '../types';
 
 /** 检查某个功能还缺少哪些字典上下文 */
 function getMissingKeys(feature: Feature, data: ContextData): string[] {
@@ -98,7 +99,7 @@ export default function registerStates(app: Workflow): void {
     const task = await TaskManager.getTask(jobId);
 
     if (!task) {
-      return [wf.createRerunItem('❌ 错误', '找不到任务信息', DEFAULT_STATE, { data: context.data }, {}, Icons.task)];
+      return [wf.createRerunItem('错误', '找不到任务信息', DEFAULT_STATE, { data: context.data }, {}, Icons.task)];
     }
 
     if (task.status === 'running') {
@@ -116,7 +117,7 @@ export default function registerStates(app: Workflow): void {
             valid: true,
             mods: {
               cmd: {
-                subtitle: '🛑 取消任务',
+                subtitle: '取消任务',
                 arg: wf.createItem('', '', 'cancel_task', { jobId, data: context.data }).arg,
                 valid: true,
               },
@@ -158,12 +159,12 @@ export default function registerStates(app: Workflow): void {
       }
 
       const isSuccess = task.status === 'done';
-      const emoji = isSuccess ? '✅' : task.status === 'cancelled' ? '🛑' : '❌';
+      const mark = isSuccess ? '✓' : task.status === 'cancelled' ? '–' : '×';
       const title = isSuccess
-        ? `${emoji} ${task.message || '执行完成'}`
+        ? `${mark} ${task.message || '执行完成'}`
         : task.status === 'cancelled'
-          ? `${emoji} 任务已取消`
-          : `${emoji} 执行失败: ${task.message}`;
+          ? `${mark} 任务已取消`
+          : `${mark} 执行失败: ${task.message}`;
       const returnLabel = isSuccess ? `返回${nextState === DEFAULT_STATE ? '主菜单' : ''}` : '返回主菜单';
       const returnArg = isSuccess
         ? wf.createRerunItem('', '', nextState, { data: context.data }).arg
@@ -184,7 +185,7 @@ export default function registerStates(app: Workflow): void {
     }
 
     // 兜底（理论上不会到达）
-    return [wf.createRerunItem('↩️ 返回主菜单', '', DEFAULT_STATE, { data: context.data }, {}, Icons.task)];
+    return [wf.createRerunItem('返回主菜单', '', DEFAULT_STATE, { data: context.data }, {}, Icons.back)];
   });
 
   /**
@@ -215,7 +216,7 @@ export default function registerStates(app: Workflow): void {
         for (const alias of matchedAliases) {
           items.push(
             wf.createItem(
-              `⚡ ${alias.alias}`,
+              ` ${alias.alias}`,
               alias.subtitle || alias.title,
               'execute_alias',
               { aliasId: alias.id, aliasAction: alias.action, aliasData: alias.data },
@@ -240,7 +241,7 @@ export default function registerStates(app: Workflow): void {
 
       if (isParsingNow) {
         items.push(wf.createItem(
-          '🔍 环境解析中...',
+          '环境解析中...',
           latestSnapshot!.contentPreview ?? '正在识别剪切板内容',
           'go_sensing_progress',
           { data },
@@ -253,7 +254,7 @@ export default function registerStates(app: Workflow): void {
           if (!existing) return true;
           return existing.value !== c.value;
         });
-        const title = `🔍 查看环境解析结果`;
+        const title = `查看环境解析结果`;
         const summary = (applyableContexts.length > 0 ? applyableContexts : flatContexts)
           .map((c) => `${c.label}: ${c.name}`).join('  ');
         items.push(wf.createItem(title, summary, 'go_sensing_progress', { data }, {}, Icons.context));
@@ -271,8 +272,7 @@ export default function registerStates(app: Workflow): void {
       : [...pinnedHistory, ...unpinnedHistory.slice(0, wf.maxRecentHistory)];
 
     for (const record of displayHistory) {
-      const histIcon = record.isPinned ? '📌' : '🕒';
-      const title = `${histIcon} 历史: ${record.title}`;
+      const title = `${record.isPinned ? '★ ' : ''}历史: ${stripEmoji(record.title)}`;
       const subtitle = formatContextInfo(record.data) || '点击重新执行';
 
       if (matchQuery(query, title, subtitle)) {
@@ -310,7 +310,7 @@ export default function registerStates(app: Workflow): void {
           let title: string;
           let subtitle: string;
           let copyValue: string;
-          if (value && typeof value === 'object' && 'name' in value) {
+          if (value && typeof value === 'object' && 'name'in value) {
             const item = value as DictItem;
             title = `${key}: ${item.name}`;
             subtitle = item.value !== item.name ? `value: ${item.value}` : (item.value ?? '');
@@ -334,7 +334,7 @@ export default function registerStates(app: Workflow): void {
     const dicts = await dictService.getDictionaries();
     for (const dict of dicts) {
       const selected = data[dict.key] as DictItem | undefined;
-      const title = selected ? `🏷️ [${dict.name}] ${selected.name}` : `📁 [${dict.name}] 未选择`;
+      const title = selected ? `[${dict.name}] ${selected.name}` : `[${dict.name}] 未选择`;
       const subtitle = selected ? '点击重新选择' : '点击选择';
 
       if (matchQuery(query, dict.name, selected?.name)) {
@@ -464,7 +464,7 @@ export default function registerStates(app: Workflow): void {
             };
           }
           readyItems.push(
-            wf.createItem(` ${featureName}`, featureDescription, feature.action, {
+            wf.createItem(`${featureName}`, featureDescription, feature.action, {
               data,
               historyTitle: `${featureName}`,
               historySubtitle: featureDescription,
@@ -479,7 +479,7 @@ export default function registerStates(app: Workflow): void {
           .join(', ');
         missingItems.push(
           wf.createRerunItem(
-            `⚙️ 配置: ${featureName}`,
+            `配置: ${featureName}`,
             `缺少上下文: ${missingNames} (点击开始配置)`,
             STATE_SELECT_DICT,
             { dictKey: missingKeys[0], data, pendingAction: feature.id },
@@ -495,7 +495,7 @@ export default function registerStates(app: Workflow): void {
     // 3.5 空状态引导语：无 query、无历史、无任何功能条目时展示
     if (!query && items.length === 0) {
       items.push({
-        title: '👋 从选择字典开始',
+        title: '从选择字典开始',
         subtitle: '选择上方字典后功能列表将自动出现，或输入 > 使用快捷指令',
         valid: false,
         icon: { path: Icons.workflow },
@@ -512,7 +512,7 @@ export default function registerStates(app: Workflow): void {
       : '历史 / 任务 / 工作区 / 快捷指令';
 
     if (matchQuery(query, '管理', STATE_MANAGE, '历史', '任务', '工作区', '快捷指令', '缓存', '上下文')) {
-      items.push(wf.createRerunItem('⚙️ 管理', manageSubtitle, STATE_MANAGE, { data }, {}, Icons.workflow));
+      items.push(wf.createRerunItem('管理', manageSubtitle, STATE_MANAGE, { data }, {}, Icons.settings));
     }
 
     return items;
@@ -532,7 +532,7 @@ export default function registerStates(app: Workflow): void {
     if (matchQuery(query, '历史记录', 'history')) {
       items.push(
         wf.createRerunItem(
-          '📚 历史记录',
+          '历史记录',
           `共 ${history.length} 条记录`,
           STATE_HISTORY_MANAGE,
           { data },
@@ -547,8 +547,8 @@ export default function registerStates(app: Workflow): void {
     if (matchQuery(query, '任务中心', 'task')) {
       const runningCount = tasks.filter((t) => t.status === 'running').length;
       const taskTitle = runningCount > 0
-        ? `⏳ 任务中心 (${runningCount}个运行中)`
-        : `📋 任务中心`;
+        ? `任务中心 (${runningCount} 个运行中)`
+        : `任务中心`;
       const taskSubtitle = tasks.length > 0
         ? `共 ${tasks.length} 条任务记录`
         : '暂无后台任务';
@@ -562,7 +562,7 @@ export default function registerStates(app: Workflow): void {
         ? `已保存 ${workspaces.length} 个工作区`
         : '保存当前上下文为工作区，下次一键恢复';
       items.push(
-        wf.createRerunItem('🗂️ 工作区管理', wsSubtitle, STATE_WORKSPACE_MANAGE, { data }, {}, Icons.workspace)
+        wf.createRerunItem('工作区管理', wsSubtitle, STATE_WORKSPACE_MANAGE, { data }, {}, Icons.workspace)
       );
     }
 
@@ -574,25 +574,25 @@ export default function registerStates(app: Workflow): void {
         ? `${visibleCount} 个参数，${hiddenCount} 个内部参数`
         : `共 ${visibleCount} 个参数`;
       items.push(
-        wf.createRerunItem('🔎 查看上下文', subtitle, STATE_CONTEXT_VIEW, { data }, {}, Icons.context)
+        wf.createRerunItem('查看上下文', subtitle, STATE_CONTEXT_VIEW, { data }, {}, Icons.context)
       );
     }
 
     // 清空上下文
     if (Object.keys(data).filter((k) => !k.startsWith('_')).length > 0 && matchQuery(query, '清空上下文')) {
       items.push(
-        wf.createRerunItem('🗑️ 清空上下文', '清除所有已选择的字典数据，重新开始', DEFAULT_STATE, { data: {} }, {}, Icons.context)
+        wf.createRerunItem('清空上下文', '清除所有已选择的字典数据，重新开始', DEFAULT_STATE, { data: {} }, {}, Icons.trash)
       );
     }
 
     // 强制刷新缓存
     if (matchQuery(query, '刷新缓存', 'refresh')) {
       items.push(
-        wf.createItem('🔄 强制刷新缓存', '清除本地字典缓存并重新获取', 'refresh_cache', { data }, {}, Icons.cache)
+        wf.createItem('强制刷新缓存', '清除本地字典缓存并重新获取', 'refresh_cache', { data }, {}, Icons.refresh)
       );
     }
 
-    items.push(wf.createRerunItem('🔙 返回', '返回主菜单', DEFAULT_STATE, { data }, {}, Icons.workflow));
+    items.push(wf.createRerunItem('返回', '返回主菜单', DEFAULT_STATE, { data }, {}, Icons.back));
     return items;
   });
 
@@ -659,7 +659,7 @@ export default function registerStates(app: Workflow): void {
       }
     }
 
-    items.push(wf.createRerunItem('🔙 返回', '返回主菜单', DEFAULT_STATE, { data }, {}, Icons.workflow));
+    items.push(wf.createRerunItem('返回', '返回主菜单', DEFAULT_STATE, { data }, {}, Icons.back));
     return items;
   });
 
@@ -672,8 +672,7 @@ export default function registerStates(app: Workflow): void {
     const history = await HistoryManager.getHistory();
 
     for (const record of history) {
-      const histIcon = record.isPinned ? '📌' : '🕒';
-      const title = `${histIcon} ${record.title}`;
+      const title = `${record.isPinned ? '★ ' : ''}${stripEmoji(record.title)}`;
       const contextInfo = formatContextInfo(record.data);
       const subtitle =
         (contextInfo ? contextInfo + ' ' : '') +
@@ -711,10 +710,10 @@ export default function registerStates(app: Workflow): void {
     }
 
     if (history.length > 0 && matchQuery(query, '清空历史')) {
-      items.push(wf.createItem('🗑️ 清空所有历史记录', '删除所有未固定的历史记录', 'clear_history', {}, {}, Icons.history));
+      items.push(wf.createItem('清空所有历史记录', '删除所有未固定的历史记录', 'clear_history', {}, {}, Icons.trash));
     }
 
-    items.push(wf.createRerunItem('🔙 返回', '返回主菜单', DEFAULT_STATE, { data: context.data }, {}, Icons.workflow));
+    items.push(wf.createRerunItem('返回', '返回主菜单', DEFAULT_STATE, { data: context.data }, {}, Icons.back));
     return items;
   });
 
@@ -734,7 +733,7 @@ export default function registerStates(app: Workflow): void {
     let hasDoneOrError = false;
 
     for (const task of tasks) {
-      let taskEmoji = '⏳';
+      let taskMark = '·';
       let subtitle = '';
       let action = 'rerun';
       let payload: Record<string, unknown> = { nextState: STATE_PROGRESS, jobId: task.id, data: context.data };
@@ -742,36 +741,36 @@ export default function registerStates(app: Workflow): void {
 
       if (task.status === 'running') {
         hasRunning = true;
-        taskEmoji = SPINNERS[(task.spinnerIdx ?? 0) % SPINNERS.length]!;
+        taskMark = SPINNERS[(task.spinnerIdx ?? 0) % SPINNERS.length]!;
         subtitle = `[运行中] ${task.progress}% - ${task.message} (回车查看进度，Cmd取消)`;
         mods = {
           cmd: {
-            subtitle: '🛑 取消任务',
+            subtitle: '取消任务',
             action: 'cancel_task',
             payload: { jobId: task.id, returnState: STATE_TASK_MANAGE },
           },
         };
       } else if (task.status === 'done') {
         hasDoneOrError = true;
-        taskEmoji = '✅';
+        taskMark = '✓';
         subtitle = `[已完成] ${task.message} (回车清除记录)`;
         action = 'clear_task';
         payload = { jobId: task.id, returnState: STATE_TASK_MANAGE };
       } else if (task.status === 'error') {
         hasDoneOrError = true;
-        taskEmoji = '❌';
+        taskMark = '×';
         subtitle = `[失败] ${task.message} (回车清除记录)`;
         action = 'clear_task';
         payload = { jobId: task.id, returnState: STATE_TASK_MANAGE };
       } else if (task.status === 'cancelled') {
         hasDoneOrError = true;
-        taskEmoji = '🛑';
+        taskMark = '–';
         subtitle = `[已取消] ${task.message} (回车清除记录)`;
         action = 'clear_task';
         payload = { jobId: task.id, returnState: STATE_TASK_MANAGE };
       }
 
-      const title = `${taskEmoji} 任务: ${task.name}`;
+      const title = `${taskMark} 任务: ${task.name}`;
       if (matchQuery(query, title, subtitle)) {
         items.push(wf.createItem(title, subtitle, action, payload, mods, Icons.task));
       }
@@ -779,13 +778,13 @@ export default function registerStates(app: Workflow): void {
 
     if (hasDoneOrError && matchQuery(query, '清除已完成任务')) {
       items.push(
-        wf.createItem('🧹 清除所有已结束任务', '清除所有已完成、失败或取消的任务记录', 'clear_all_tasks', {
+        wf.createItem('清除所有已结束任务', '清除所有已完成、失败或取消的任务记录', 'clear_all_tasks', {
           returnState: STATE_TASK_MANAGE,
-        }, {}, Icons.task)
+        }, {}, Icons.trash)
       );
     }
 
-    items.push(wf.createRerunItem('🔙 返回', '返回主菜单', DEFAULT_STATE, { data: context.data }, {}, Icons.workflow));
+    items.push(wf.createRerunItem('返回', '返回主菜单', DEFAULT_STATE, { data: context.data }, {}, Icons.back));
     return hasRunning ? { rerun: RERUN_INTERVAL_TASK_LIST, items } : items;
   });
 
@@ -818,7 +817,7 @@ export default function registerStates(app: Workflow): void {
       const errorMsg = await CacheManager.get<string>(errorKey);
       await CacheManager.clear(errorKey);
       if (errorMsg) {
-        return [wf.createRerunItem(`⚠️ 加载${dictName}失败`, `${errorMsg}  (回车重试)`, context.state, { data: context.data }, {}, Icons.context)];
+        return [wf.createRerunItem(`加载${dictName}失败`, `${errorMsg}  (回车重试)`, context.state, { data: context.data }, {}, Icons.context)];
       }
 
       // 缓存未命中且无错误：防重 loading 标记，避免 rerun 轮询期间重复 spawn
@@ -871,8 +870,8 @@ export default function registerStates(app: Workflow): void {
       const isCurrentlySelected = !item.isManual && itemKey(item) === currentKey;
 
       // 标题前缀：当前已选 > pin > 普通
-      const titlePrefix = isCurrentlySelected ? '✓ ' : isPinned ? '📌 ' : '';
-      const title = item.isManual ? `✏️ 手动输入: ${item.name}` : `${titlePrefix}${item.name}`;
+      const titlePrefix = isCurrentlySelected ? '✓ ' : isPinned ? '★ ' : '';
+      const title = item.isManual ? `手动输入: ${item.name}` : `${titlePrefix}${item.name}`;
       let subtitle = item.isManual
         ? `将 ${item.name} 设置为当前 ${dictName} (手动输入)`
         : formatDictSubtitle(item);
@@ -925,7 +924,7 @@ export default function registerStates(app: Workflow): void {
 
         if (canModify) {
           mods['cmd'] = {
-            subtitle: isPinned ? '取消置顶' : '📌 置顶此条目',
+            subtitle: isPinned ? '取消置顶' : '置顶此条目',
             action: 'toggle_pin_dict_item',
             payload: { dictPinKey: pinKey(item), dictKey, data },
           };
@@ -933,7 +932,7 @@ export default function registerStates(app: Workflow): void {
         }
         if (canDelete) {
           mods['alt'] = {
-            subtitle: '🗑️ 删除此条目',
+            subtitle: '删除此条目',
             action: 'delete_dict_item',
             payload: { dictItemId: item.id, dictKey, dictItemName: item.name, data },
           };
@@ -954,19 +953,19 @@ export default function registerStates(app: Workflow): void {
     if (cached !== null && dictConfig?.allowReload !== false && (!query || matchQuery(query, '重新加载'))) {
       const dictCacheKey = dictService.resolveItemsCacheKey(dictKey, data);
       items.push(
-        wf.createItem('🔄 重新加载', `清除缓存并重新获取 ${dictName} 列表`, 'reload_cache', {
+        wf.createItem('重新加载', `清除缓存并重新获取 ${dictName} 列表`, 'reload_cache', {
           state: STATE_SELECT_DICT,
           dictKey,
           data,
           pendingAction,
           [FIELD_RELOAD_CACHE_KEY]: dictCacheKey,
           [FIELD_RELOAD_LOADING_KEY]: `loading:dict_items_${dictKey}`,
-        }, {}, Icons.context)
+        }, {}, Icons.refresh)
       );
     }
 
     if (matchQuery(query, '返回')) {
-      items.push(wf.createRerunItem('🔙 返回', '返回主菜单', DEFAULT_STATE, { data }, {}, Icons.workflow));
+      items.push(wf.createRerunItem('返回', '返回主菜单', DEFAULT_STATE, { data }, {}, Icons.back));
     }
 
     return items;
@@ -984,7 +983,7 @@ export default function registerStates(app: Workflow): void {
 
     const feature = features.find((f) => f.id === pendingAction);
     if (!feature || !feature.requiredInputs || !feature.requiredInputs[inputIndex]) {
-      return [wf.createRerunItem('❌ 错误', '找不到需要输入的配置项', DEFAULT_STATE)];
+      return [wf.createRerunItem('错误', '找不到需要输入的配置项', DEFAULT_STATE)];
     }
 
     // 跳过满足 skipIf 条件的步骤；autoValue 有值时同样跳过并把值注入 data
@@ -993,7 +992,7 @@ export default function registerStates(app: Workflow): void {
       if (currentInput.skipIf?.(data)) {
         inputIndex++;
         if (!feature.requiredInputs[inputIndex]) {
-          return [wf.createItem('▶️ 执行', '条件已满足，直接执行', feature.action, { data })];
+          return [wf.createItem('▶ 执行', '条件已满足，直接执行', feature.action, { data })];
         }
         currentInput = feature.requiredInputs[inputIndex]!;
         continue;
@@ -1005,7 +1004,7 @@ export default function registerStates(app: Workflow): void {
         if (!feature.requiredInputs[inputIndex]) {
           // 最后一步被自动填充：回显确认后直接执行
           return [wf.createItem(
-            '✅ 直接执行',
+            '直接执行',
             `${currentInput.label}: ${auto.name || auto.value}`,
             feature.action,
             { data, historyTitle: `${typeof feature.name === 'function' ? feature.name(data) : feature.name}` }
@@ -1018,7 +1017,7 @@ export default function registerStates(app: Workflow): void {
     }
 
     // 是否为「实际最后一步」：本身是最后一步，或选中候选项后剩余步骤全部会被 skipIf/autoValue 自动跳过
-    // （后者让上一步的选项直接渲染为可执行 item，免去「✅ 直接执行」的额外回车）
+    // （后者让上一步的选项直接渲染为可执行 item，免去「 直接执行」的额外回车）
     // 注意：判定必须基于「假设选中该候选项后的 data」——skipIf/autoValue 可能依赖当前项的值
     const isEffectivelyLastInput = (dataAfterSelect: ContextData): boolean => {
       for (let i = inputIndex + 1; i < feature.requiredInputs!.length; i++) {
@@ -1068,7 +1067,7 @@ export default function registerStates(app: Workflow): void {
             if (resolvedCacheKey) await CacheManager.clear(resolvedCacheKey);
             items.push(
               wf.createRerunItem(
-                '⚠️ 加载失败，点击重试',
+                '加载失败，点击重试',
                 `${currentInput.label} 数据为空，点击重新加载`,
                 STATE_INPUT,
                 { data, pendingAction, inputIndex },
@@ -1082,21 +1081,31 @@ export default function registerStates(app: Workflow): void {
             const optValue: DictItem = opt.isManual
               ? { name: opt.name, value: opt.name, isManual: true }
               : opt;
+            const optIconPath =
+              (opt.icon as { path?: string } | undefined)?.path ?? feature.icon?.path;
             const newData: ContextData = { ...data, [currentInput.key]: optValue };
-            const title = opt.isManual ? `✏️ 手动输入: ${opt.name}` : opt.name;
+            const title = opt.isManual ? `手动输入: ${opt.name}` : opt.name;
             const subtitle = opt.description ?? `设置为 ${currentInput.label}`;
             const featureName = typeof feature.name === 'function' ? feature.name(newData) : feature.name;
             const featureDescription =
               typeof feature.description === 'function' ? feature.description(newData) : feature.description;
 
-            if (isEffectivelyLastInput(newData)) {
+            if (isEffectivelyLastInput(newData) && currentInput.nextState) {
+              // 选中末项后先开一层菜单，不直接执行
+              items.push(
+                wf.createRerunItem(title, `${featureName} - ${subtitle}`, currentInput.nextState, {
+                  data: newData,
+                  pendingAction,
+                }, {}, optIconPath)
+              );
+            } else if (isEffectivelyLastInput(newData)) {
               items.push(
                 wf.createItem(title, `[${featureName}] - ${subtitle}`, feature.action, {
                   data: newData,
                   historyTitle: `${featureName}`,
                   historySubtitle: featureDescription,
                   recordHistory: feature.recordHistory !== false,
-                }, {}, featureIconPath)
+                }, {}, optIconPath)
               );
             } else {
               items.push(
@@ -1106,7 +1115,7 @@ export default function registerStates(app: Workflow): void {
                   STATE_INPUT,
                   { data: newData, pendingAction, inputIndex: inputIndex + 1 },
                   {},
-                  featureIconPath
+                  optIconPath
                 )
               );
             }
@@ -1115,13 +1124,13 @@ export default function registerStates(app: Workflow): void {
           // 缓存命中时追加「重新加载」item，仅当 allowReload !== false 且 query 无输入或匹配时展示
           if (currentInput.allowReload !== false && (!query || matchQuery(query, '重新加载'))) {
             items.push(
-              wf.createItem('🔄 重新加载', `清除缓存并重新获取 ${currentInput.label}`, 'reload_cache', {
+              wf.createItem('重新加载', `清除缓存并重新获取 ${currentInput.label}`, 'reload_cache', {
                 state: STATE_INPUT,
                 data,
                 pendingAction,
                 inputIndex,
                 [FIELD_RELOAD_CACHE_KEY]: resolvedCacheKey,
-              }, {}, featureIconPath)
+              }, {}, Icons.refresh)
             );
           }
         }
@@ -1148,21 +1157,31 @@ export default function registerStates(app: Workflow): void {
               const optValue: DictItem = opt.isManual
                 ? { name: opt.name, value: opt.name, isManual: true }
                 : opt;
+              const optIconPath =
+                (opt.icon as { path?: string } | undefined)?.path ?? feature.icon?.path;
               const newData: ContextData = { ...data, [currentInput.key]: optValue };
-              const title = opt.isManual ? `✏️ 手动输入: ${opt.name}` : opt.name;
+              const title = opt.isManual ? `手动输入: ${opt.name}` : opt.name;
               const subtitle = opt.description ?? `设置为 ${currentInput.label}`;
               const featureName = typeof feature.name === 'function' ? feature.name(newData) : feature.name;
               const featureDescription =
                 typeof feature.description === 'function' ? feature.description(newData) : feature.description;
 
-              if (isEffectivelyLastInput(newData)) {
+              if (isEffectivelyLastInput(newData) && currentInput.nextState) {
+                // 选中末项后先开一层菜单，不直接执行
+                items.push(
+                  wf.createRerunItem(title, `${featureName} - ${subtitle}`, currentInput.nextState, {
+                    data: newData,
+                    pendingAction,
+                  }, {}, optIconPath)
+                );
+              } else if (isEffectivelyLastInput(newData)) {
                 items.push(
                   wf.createItem(title, `[${featureName}] - ${subtitle}`, feature.action, {
                     data: newData,
                     historyTitle: `${featureName}`,
                     historySubtitle: featureDescription,
                     recordHistory: feature.recordHistory !== false,
-                  }, {}, featureIconPath)
+                  }, {}, optIconPath)
                 );
               } else {
                 items.push(
@@ -1172,7 +1191,7 @@ export default function registerStates(app: Workflow): void {
                     STATE_INPUT,
                     { data: newData, pendingAction, inputIndex: inputIndex + 1 },
                     {},
-                    featureIconPath
+                    optIconPath
                   )
                 );
               }
@@ -1181,7 +1200,7 @@ export default function registerStates(app: Workflow): void {
         } catch (err) {
           items.push(
             wf.createRerunItem(
-              '⚠️ 加载失败，点击重试',
+              '加载失败，点击重试',
               (err as Error).message,
               STATE_INPUT,
               { data, pendingAction, inputIndex },
@@ -1205,8 +1224,8 @@ export default function registerStates(app: Workflow): void {
 
         const preview = currentInput.previewValue?.(query);
         const confirmTitle = preview
-          ? `✅ 确认输入: ${preview}`
-          : `✅ 确认输入: ${query}`;
+          ? `确认输入: ${preview}`
+          : `确认输入: ${query}`;
 
         if (isEffectivelyLastInput(newData)) {
           items.push(
@@ -1232,7 +1251,7 @@ export default function registerStates(app: Workflow): void {
         }
       } else {
         items.push({
-          title: `✏️ 请输入 ${currentInput.label}`,
+          title: `请输入 ${currentInput.label}`,
           subtitle: currentInput.placeholder ?? '在搜索框中输入内容后按回车',
           icon: featureIconPath ? { path: featureIconPath } : undefined,
           valid: false,
@@ -1249,17 +1268,97 @@ export default function registerStates(app: Workflow): void {
       const prevInput = feature.requiredInputs![prevIndex]!;
       items.push(
         wf.createRerunItem(
-          `← 上一步: ${prevInput.label}`,
+          `上一步: ${prevInput.label}`,
           `重新选择「${prevInput.label}」`,
           STATE_INPUT,
           { data: prevData, pendingAction, inputIndex: prevIndex },
           {},
-          Icons.workflow
+          Icons.back
         )
       );
     }
 
-    items.push(wf.createRerunItem('🔙 返回', '返回主菜单', DEFAULT_STATE, { data }, {}, Icons.workflow));
+    items.push(wf.createRerunItem('返回', '返回主菜单', DEFAULT_STATE, { data }, {}, Icons.back));
+    return items;
+  });
+
+  /**
+   * 状态：二级动作菜单 (action_menu)
+   * 选中一级列表里的一条记录后，由 feature.menu 把「能对它做的事」平铺出来，
+   * 一级列表上不再分散快捷键。搜索词仍可过滤菜单项。
+   */
+  app.onState(STATE_ACTION_MENU, async (context, wf) => {
+    const data = context.data ?? {};
+    const query = context.query ?? '';
+    const pendingAction = context.pendingAction;
+    const feature = features.find((f) => f.id === pendingAction);
+
+    if (!feature || typeof feature.menu !== 'function') {
+      return [wf.createRerunItem('菜单不可用', '返回主菜单', DEFAULT_STATE, {data})];
+    }
+
+    let spec: MenuSpec;
+    try {
+      spec = await feature.menu(data);
+    } catch (err) {
+      return [
+        wf.createRerunItem(
+          '菜单加载失败',
+          (err as Error).message,
+          DEFAULT_STATE,
+          {data},
+          {},
+          Icons.workflow
+        ),
+      ];
+    }
+
+    const menuIconPath = spec.icon?.path ?? feature.icon?.path;
+    const items: AlfredItem[] = [];
+
+    for (const act of spec.items) {
+      if (query && !matchQuery(query, act.title, act.subtitle ?? spec.subtitle)) continue;
+      items.push(
+        wf.createItem(
+          act.title,
+          act.subtitle ?? spec.subtitle ?? '',
+          act.action,
+          {
+            data,
+            pendingAction,
+            // 执行完停在菜单上：下次唤起 Alfred 还是这一屏
+            state: STATE_ACTION_MENU,
+            retainState: true,
+            ...(act.payload ?? {}),
+            historyTitle: `${spec.title ?? ''} ${act.title}`.trim(),
+            historySubtitle: spec.subtitle,
+            recordHistory: false,
+          },
+          {},
+          act.icon?.path ?? menuIconPath
+        )
+      );
+    }
+
+    if (items.length === 0) {
+      items.push({ title: '没有匹配的动作', subtitle: '换个关键词，或返回列表', valid: false });
+    }
+
+    const lastInputIndex = Math.max(0, (feature.requiredInputs?.length ?? 1) - 1);
+    items.push(
+      wf.createRerunItem(
+        '返回列表',
+        spec.title ? `${spec.title} · 重新选择` : '重新选择',
+        STATE_INPUT,
+        { data, pendingAction, inputIndex: lastInputIndex },
+        {},
+        Icons.back
+      )
+    );
+    items.push(
+      wf.createRerunItem('返回主菜单', '回到首页', DEFAULT_STATE, { data }, {}, Icons.back)
+    );
+
     return items;
   });
 
@@ -1279,7 +1378,7 @@ export default function registerStates(app: Workflow): void {
       const suggestedName = WorkspaceManagerClass.suggestName(currentData);
       items.push(
         wf.createRerunItem(
-          '💾 将当前上下文保存为工作区...',
+          '将当前上下文保存为工作区...',
           `当前: ${suggestedName}  (点击进入命名)`,
           STATE_WORKSPACE_SAVE,
           { data: currentData },
@@ -1300,7 +1399,7 @@ export default function registerStates(app: Workflow): void {
       for (const ws of workspaces) {
         const contextSummary = WorkspaceManagerClass.suggestName(ws.data);
         const usageText = ws.usageCount > 0 ? `用了 ${ws.usageCount} 次` : '未使用过';
-        const title = `📂 ${ws.name}`;
+        const title = stripEmoji(ws.name);
         const subtitle = `${contextSummary}  ·  ${usageText}`;
 
         if (!matchQuery(query, ws.name, contextSummary)) continue;
@@ -1313,7 +1412,7 @@ export default function registerStates(app: Workflow): void {
             { workspaceId: ws.id, data: ws.data },
             {
               alt: {
-                subtitle: '🗑️ 删除此工作区',
+                subtitle: '删除此工作区',
                 action: 'delete_workspace',
                 payload: { workspaceId: ws.id, returnState: STATE_WORKSPACE_MANAGE, data: currentData },
               },
@@ -1324,7 +1423,7 @@ export default function registerStates(app: Workflow): void {
       }
     }
 
-    items.push(wf.createRerunItem('🔙 返回', '返回主菜单', DEFAULT_STATE, { data: currentData }, {}, Icons.workflow));
+    items.push(wf.createRerunItem('返回', '返回主菜单', DEFAULT_STATE, { data: currentData }, {}, Icons.back));
     return items;
   });
 
@@ -1342,7 +1441,7 @@ export default function registerStates(app: Workflow): void {
       // 用户已输入名称，展示确认保存选项
       items.push(
         wf.createItem(
-          `💾 保存为「${query}」`,
+          `保存为「${query}」`,
           `将当前上下文快照保存为工作区: ${suggestedName}`,
           'save_workspace',
           { workspaceName: query, data },
@@ -1355,7 +1454,7 @@ export default function registerStates(app: Workflow): void {
       const existing = (await WorkspaceManager.getAll()).find((w) => w.name === query);
       if (existing) {
         items.push({
-          title: `⚠️ 已存在同名工作区「${query}」`,
+          title: `已存在同名工作区「${query}」`,
           subtitle: '回车将覆盖原有内容',
           valid: false,
           icon: icon('workspace'),
@@ -1364,7 +1463,7 @@ export default function registerStates(app: Workflow): void {
     } else {
       // 等待用户输入名称
       items.push({
-        title: `✏️ 请输入工作区名称`,
+        title: `请输入工作区名称`,
         subtitle: `建议名称: ${suggestedName}  (在搜索框输入后回车保存)`,
         valid: false,
         icon: icon('workspace'),
@@ -1373,7 +1472,7 @@ export default function registerStates(app: Workflow): void {
       // 快速使用建议名称保存
       items.push(
         wf.createItem(
-          `💾 使用建议名称「${suggestedName}」保存`,
+          `使用建议名称「${suggestedName}」保存`,
           '直接回车以建议名称保存工作区',
           'save_workspace',
           { workspaceName: suggestedName, data },
@@ -1383,7 +1482,7 @@ export default function registerStates(app: Workflow): void {
       );
     }
 
-    items.push(wf.createRerunItem('🔙 返回', '返回工作区列表', STATE_WORKSPACE_MANAGE, { data }, {}, Icons.workspace));
+    items.push(wf.createRerunItem('返回', '返回工作区列表', STATE_WORKSPACE_MANAGE, { data }, {}, Icons.workspace));
     return items;
   });
 
@@ -1396,9 +1495,9 @@ export default function registerStates(app: Workflow): void {
     const tenantLabel = tenant?.name ?? '未选择租户';
 
     const envOptions = [
-      { key: 'test_trunk', label: '🧪 测试主干登录', description: 'Test 环境 - 主干泳道' },
-      { key: 'st',         label: '🌿 ST 登录',     description: 'ST (预发) 环境' },
-      { key: 'prod',       label: '🚀 Prod 登录',   description: '线上生产环境' },
+      { key: 'test_trunk', label: '测试主干登录', description: 'Test 环境 - 主干泳道' },
+      { key: 'st',         label: 'ST 登录',     description: 'ST (预发) 环境' },
+      { key: 'prod',       label: 'Prod 登录',   description: '线上生产环境' },
     ];
 
     const items: AlfredItem[] = envOptions
@@ -1412,7 +1511,7 @@ export default function registerStates(app: Workflow): void {
         }, {}, Icons.login)
       );
 
-    items.push(wf.createRerunItem('🔙 返回', `租户: ${tenantLabel}`, DEFAULT_STATE, { data }, {}, Icons.workflow));
+    items.push(wf.createRerunItem('返回', `租户: ${tenantLabel}`, DEFAULT_STATE, { data }, {}, Icons.back));
     return items;
   });
 
@@ -1441,7 +1540,7 @@ export default function registerStates(app: Workflow): void {
         let subtitle: string;
         let copyValue: string;
 
-        if (value && typeof value === 'object' && 'name' in value) {
+        if (value && typeof value === 'object' && 'name'in value) {
           const item = value as DictItem;
           title = `${key}: ${item.name}`;
           subtitle = item.value !== item.name ? `value: ${item.value}` : (item.value ?? '');
@@ -1466,7 +1565,7 @@ export default function registerStates(app: Workflow): void {
       }
     }
 
-    items.push(wf.createRerunItem('🔙 返回', '返回管理中心', STATE_MANAGE, { data }, {}, Icons.workflow));
+    items.push(wf.createRerunItem('返回', '返回管理中心', STATE_MANAGE, { data }, {}, Icons.back));
     return items;
   });
 
@@ -1490,7 +1589,7 @@ export default function registerStates(app: Workflow): void {
         items: [
           {
             title: `${spinner} 环境解析中...`,
-            subtitle: (latestSnapshot!.contentPreview ?? '正在识别剪切板内容，请稍候...') + '  回车返回主页',
+            subtitle: (latestSnapshot!.contentPreview ?? '正在识别剪切板内容，请稍候...') + '回车返回主页',
             arg: wf.createItem('', '', 'rerun', { nextState: DEFAULT_STATE, data }).arg,
             icon: { path: Icons.context },
             valid: true,
@@ -1505,7 +1604,7 @@ export default function registerStates(app: Workflow): void {
     if (flatContexts.length === 0) {
       return [
         wf.createRerunItem('未检测到有效上下文', '剪切板内容未识别到有效字段', DEFAULT_STATE, { data }, {}, Icons.context),
-        wf.createRerunItem('🔙 返回主页', '返回', DEFAULT_STATE, { data }, {}, Icons.workflow),
+        wf.createRerunItem('返回主页', '返回', DEFAULT_STATE, { data }, {}, Icons.back),
       ];
     }
 
@@ -1520,7 +1619,7 @@ export default function registerStates(app: Workflow): void {
       if (isSameValue) {
         // 已注入且值相同：展示状态，Enter 停留在当前页
         items.push({
-          title: `✓ ${ctx.label}: ${ctx.name}`,
+          title: ` ${ctx.label}: ${ctx.name}`,
           subtitle: `已设置  置信度 ${Math.round(ctx.confidence * 100)}%`,
           arg: wf.createItem('', '', 'rerun', { nextState: STATE_SENSING_PROGRESS, data }).arg,
           icon: { path: Icons.context },
@@ -1533,7 +1632,7 @@ export default function registerStates(app: Workflow): void {
           ? `当前已设置: ${existingItem!.name}  置信度 ${Math.round(ctx.confidence * 100)}%  回车覆盖`
           : `置信度 ${Math.round(ctx.confidence * 100)}%  回车注入`;
         items.push(wf.createItem(
-          isDiffValue ? `↩ ${ctx.label}: ${ctx.name}` : `+ ${ctx.label}: ${ctx.name}`,
+          isDiffValue ? `~ ${ctx.label}: ${ctx.name}` : `+ ${ctx.label}: ${ctx.name}`,
           subtitle,
           'inject_sensing_item',
           { data: injectedData },
@@ -1596,7 +1695,7 @@ export default function registerStates(app: Workflow): void {
       }
     }
 
-    items.push(wf.createRerunItem('🔙 返回主页', '返回', DEFAULT_STATE, { data }, {}, Icons.workflow));
+    items.push(wf.createRerunItem('返回主页', '返回', DEFAULT_STATE, { data }, {}, Icons.back));
     return items;
   });
 
@@ -1633,21 +1732,21 @@ export default function registerStates(app: Workflow): void {
       for (const r of results) {
         const interfaceRef = `${r.serviceName}#${r.methodName}`;
         const shepherdUrl = `https://shepherd.mws-test.sankuai.com/api-detail?api_group_name=${encodeURIComponent(r.apiGroupName)}&api_group_id=${r.apiGroupId}&api_name=${encodeURIComponent(r.apiName)}&api_id=${r.apiId}&group_tab=api-manage`;
-        const title = r.exactMatch ? `✅ ${r.apiName}` : r.apiName;
+        const title = r.exactMatch ? ` ${r.apiName}` : r.apiName;
         const subtitle = r.exactMatch ? (r.description || route) : `${r.requestPath}  ${r.description || ''}`.trim();
         items.push(wf.createItem(
           title,
           subtitle,
           'copy_value',
           { copyValue: interfaceRef, copyName: r.apiName },
-          { cmd: { subtitle: `🔗 打开 Shepherd: ${r.apiName}`, action: 'open_url', payload: { url: shepherdUrl } } },
+          { cmd: { subtitle: `打开 Shepherd: ${r.apiName}`, action: 'open_url', payload: { url: shepherdUrl } } },
           Icons.search,
         ));
       }
     }
 
     items.push(wf.createItem(
-      '🔄 重新加载',
+      '重新加载',
       '清除缓存并重新从 Shepherd 查询',
       'reload_cache',
       {
@@ -1659,10 +1758,10 @@ export default function registerStates(app: Workflow): void {
         [FIELD_QUERY_TASK_NAME]: taskName,
       },
       {},
-      Icons.workflow,
+      Icons.refresh,
     ));
 
-    items.push(wf.createRerunItem('🔙 返回', route, DEFAULT_STATE, { data }, {}, Icons.workflow));
+    items.push(wf.createRerunItem('返回', route, DEFAULT_STATE, { data }, {}, Icons.back));
     return items;
   });
 
@@ -1709,7 +1808,7 @@ export default function registerStates(app: Workflow): void {
           subtitle,
           'shepherd_copy_ref_action',
           { apiGroupName: api.apiGroupName, apiName: api.name },
-          { cmd: { subtitle: `🔗 打开 Shepherd: ${api.name}`, action: 'open_url', payload: { url: shepherdUrl } } },
+          { cmd: { subtitle: `打开 Shepherd: ${api.name}`, action: 'open_url', payload: { url: shepherdUrl } } },
           Icons.search,
         ));
       }
@@ -1719,7 +1818,7 @@ export default function registerStates(app: Workflow): void {
     }
 
     items.push(wf.createItem(
-      '🔄 重新加载',
+      '重新加载',
       `当前共缓存 ${allApis.length} 个接口，重新从 Shepherd 全量拉取`,
       'reload_cache',
       {
@@ -1731,10 +1830,10 @@ export default function registerStates(app: Workflow): void {
         [FIELD_QUERY_TASK_NAME]: taskName,
       },
       {},
-      Icons.workflow,
+      Icons.refresh,
     ));
 
-    items.push(wf.createRerunItem('🔙 返回', '返回主菜单', DEFAULT_STATE, { data }, {}, Icons.workflow));
+    items.push(wf.createRerunItem('返回', '返回主菜单', DEFAULT_STATE, { data }, {}, Icons.back));
     return items;
   });
 

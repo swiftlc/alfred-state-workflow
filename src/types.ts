@@ -42,6 +42,8 @@ export interface DictItem {
   description?: string;
   /** 是否为用户手动输入的临时条目 */
   isManual?: boolean;
+  /** 条目自带图标（本地文件路径）；缺省时用所属功能的图标 */
+  icon?: {path: string};
   /** 允许附带任意原始字段（来自接口返回）*/
   [key: string]: unknown;
 }
@@ -164,6 +166,32 @@ export interface RequiredInput {
    * 例如将 "2h" 转换为 "→ 2026-04-14 15:30:00"，让用户实时确认解析结果。
    */
   previewValue?: (input: string) => string;
+  /**
+   * 选中末步候选后跳转的 state，而不是直接执行 feature.action。
+   * 用于「选完还要再选一层」的两级菜单场景（配合 feature.menu 使用）。
+   */
+  nextState?: string;
+}
+
+/** 二级菜单中的一条动作 */
+export interface MenuAction {
+  title: string;
+  /** 缺省时回退到 MenuSpec.subtitle */
+  subtitle?: string;
+  action: string;
+  /** 合并进 action context 的额外字段（原样透传） */
+  payload?: Record<string, unknown>;
+  icon?: { path: string };
+  mods?: AlfredItem['mods'];
+}
+
+/** feature 提供的二级菜单描述 */
+export interface MenuSpec {
+  /** 菜单上下文（账号名 / 租户名），作为条目的默认副标题 */
+  title?: string;
+  subtitle?: string;
+  icon?: { path: string };
+  items: MenuAction[];
 }
 
 /** 功能定义 */
@@ -192,6 +220,11 @@ export interface Feature {
   skipInputsIf?: (data: ContextData) => boolean;
   /** 内联 action 处理函数（无需在 actions.ts 中单独注册） */
   actionHandler?: ActionHandler;
+  /**
+   * 二级菜单：选中 requiredInputs 的末步候选后（配合 nextState=STATE_ACTION_MENU），
+   * 由 feature 自己决定列表里有哪些动作。data 中已包含用户选中的条目。
+   */
+  menu?: (data: ContextData) => MenuSpec | Promise<MenuSpec>;
   /** Alfred 列表项图标（{ path } 格式，路径指向 SVG/PNG） */
   icon?: { path: string };
   /** split_by_dict 类型的一级菜单标题（静态字符串，不含字典项信息） */

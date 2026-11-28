@@ -1,4 +1,4 @@
-import {execSync} from 'child_process';
+import {execFileSync, execSync, spawnSync} from 'child_process';
 // @ts-ignore – pinyin-match 暂无官方类型声明
 import pinyinMatch from 'pinyin-match';
 // @ts-ignore – fuzzysort 暂无 @types 包
@@ -6,6 +6,14 @@ import fuzzysort from 'fuzzysort';
 import CacheManager from './CacheManager';
 import {RERUN_INTERVAL_LOADING} from '../config/constants';
 import type {AlfredFilterOutput, AlfredItem, ContextData, DictItem, RequiredInput} from '../types';
+
+/** 历史/工作区里存过的老文案可能带 emoji，展示前统一清掉 */
+const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{23E9}-\u{23FA}\uFE0F\u200D]/gu;
+
+export function stripEmoji(text: string): string {
+  if (!text) return text;
+  return text.replace(EMOJI_RE, '').replace(/\s+/g, ' ').trim();
+}
 
 export function encodeContext(obj: object): string {
   return Buffer.from(JSON.stringify(obj)).toString('base64');
@@ -64,11 +72,110 @@ export function matchQueryOpts(
 
 /**
  * 复制内容到剪切板
+ *
+ * 走 pbcopy 的 stdin，不拼 shell 命令：密码、引号、$、反引号都原样进入剪贴板，
+ * 也不会出现在 `ps` 能看到命令行里。
  */
 export function copyToClipboard(text: string): void {
   if (!text) return;
-  const safeText = text.replace(/(["\\])/g, '\\$1');
-  execSync(`echo "${safeText}" | pbcopy`);
+  spawnSync('pbcopy', { input: text });
+}
+
+// ─── 填入前台输入框 ────────────────────────────────────────────────────────────
+
+/** 动作执行瞬间跟在 Alfred 后面的进程名，需要等它退下去 */
+function isAlfred(app: string): boolean {
+  return /^alfred/i.test(app) || app === '' || app === 'Finder';
+}
+
+/**
+ * 当前前台 App 的显示名。
+ * 先用 lsappinfo（不需要辅助功能/自动化授权），失败再退回 System Events。
+ */
+export function frontmostApp(): string {
+  try {
+    const asn = execFileSync('lsappinfo', ['front']).toString().trim();
+    if (asn) {
+      const info = execFileSync('lsappinfo', ['info', '-only', 'name', asn]).toString();
+      const m = info.match(/"LSDisplayName"="([^"]+)"/);
+      if (m?.[1]) return m[1];
+    }
+  } catch {
+    // lsappinfo 不可用时走下面的兜底
+  }
+  try {
+    return execFileSync('osascript', [
+      '-e',
+      'tell application "System Events" to get name of first application process whose frontmost is true',
+    ]).toString().trim();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * 取「用户本来在用的那个 App」。
+ * Alfred 选完条目、窗口收起时焦点会短暂停在 Alfred 上，直接取会误判，
+ * 所以这里轮询到焦点落到非 Alfred 进程为止（默认最多等 1.2s）。
+ */
+export function frontmostFocusedApp(timeoutMs = 1200): string {
+  const start = Date.now();
+  let app = frontmostApp();
+  while (isAlfred(app) && Date.now() - start < timeoutMs) {
+    sleep(90);
+    app = frontmostApp();
+  }
+  return app;
+}
+
+function sleep(ms: number): void {
+  // 用 /bin/sleep 而不是 Atomics.wait：后者在部分运行时的主线程上会直接抛错
+  spawnSync('sleep', [(ms / 1000).toFixed(2)]);
+}
+
+function keystroke(script: string): boolean {
+  try {
+    execFileSync('osascript', ['-e', `tell application "System Events" to ${script}`]);
+    return true;
+  } catch {
+    // 未授予辅助功能权限时会失败，由调用方降级处理
+    return false;
+  }
+}
+
+export interface PasteResult {
+  /** 所有按键是否都发成功 */
+  ok: boolean;
+  /** 实际粘贴到的前台 App（用于提示） */
+  app: string;
+  /** 前台是否有可接收按键的 App（Alfred 一直没退焦时为 false） */
+  allowed: boolean;
+}
+
+/**
+ * 依次把文本粘贴到前台输入框。
+ * 步骤里的字符串 = 写剪贴板 + ⌘V，'tab' = Tab，'enter' = 回车。
+ * 密码只经过剪贴板，不会出现在 osascript 参数里。
+ */
+export function pasteSequence(steps: (string | 'tab' | 'enter')[]): PasteResult {
+  // 不限制应用：用户选「填入」就是要把内容打到他当前的光标处。
+  // 唯一的护栏是「Alfred 还没退焦」——那时按键会打回 Alfred 自己，等于白填。
+  const app = frontmostFocusedApp();
+  if (isAlfred(app)) return {ok: false, app, allowed: false};
+
+  let ok = true;
+  for (const step of steps) {
+    if (step === 'tab') {
+      ok = keystroke('key code 48') && ok;
+    } else if (step === 'enter') {
+      ok = keystroke('key code 36') && ok;
+    } else {
+      copyToClipboard(step);
+      ok = keystroke('keystroke "v" using command down') && ok;
+    }
+    sleep(140);
+  }
+  return {ok, app, allowed: true};
 }
 
 /**

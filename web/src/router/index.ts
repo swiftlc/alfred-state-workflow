@@ -19,5 +19,6 @@ export default createRouter({
     { path: '/playground',  component: () => import('@/views/PlaygroundView.vue'), meta: { keepAlive: true, componentName: 'PlaygroundView' } },
     { path: '/playground/:id', component: () => import('@/views/PlaygroundEditorView.vue') },
     { path: '/chrome',         component: () => import('@/views/ChromeSearchView.vue') },
+    { path: '/vault',          component: () => import('@/views/VaultView.vue') },
   ],
 })

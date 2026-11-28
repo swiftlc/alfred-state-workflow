@@ -41,7 +41,46 @@ const Icons = {
   alias: path.join(ICONS_DIR, 'alias.svg'),
 
   /** 牵牛花星火 App */
-  spark: path.join(ICONS_DIR, 'spark.png'),
+  spark: path.join(ICONS_DIR, 'spark.svg'),
+
+  /** Multica（新建任务） */
+  multica: path.join(ICONS_DIR, 'multica.svg'),
+
+  /** 返回 / 上一个 */
+  back: path.join(ICONS_DIR, 'back.svg'),
+
+  /** 清空 / 删除 */
+  trash: path.join(ICONS_DIR, 'trash.svg'),
+
+  /** 刷新 / 重新加载 */
+  refresh: path.join(ICONS_DIR, 'refresh.svg'),
+
+  /** 机器列表（appkey 节点） */
+  machines: path.join(ICONS_DIR, 'machines.svg'),
+
+  /** Sonic 热部署 */
+  sonic: path.join(ICONS_DIR, 'sonic.svg'),
+
+  /** 管理（滑块） */
+  settings: path.join(ICONS_DIR, 'settings.svg'),
+
+  /** 牵牛花（两个跳转入口共用一枚） */
+  flower: path.join(ICONS_DIR, 'flower.svg'),
+  mobile: path.join(ICONS_DIR, 'mobile.svg'),
+  browser: path.join(ICONS_DIR, 'browser.svg'),
+
+  /** 星火：线上 / 测试 */
+  sparkProd: path.join(ICONS_DIR, 'spark-prod.svg'),
+  sparkTest: path.join(ICONS_DIR, 'spark-test.svg'),
+
+  /** QuickPass 功能入口 */
+  qp: path.join(ICONS_DIR, 'qp.svg'),
+
+  /** QuickPass 行图标：账号 / 租户 × 线上 / 测试 */
+  qpAccountProd: path.join(ICONS_DIR, 'qp-account-prod.svg'),
+  qpAccountTest: path.join(ICONS_DIR, 'qp-account-test.svg'),
+  qpTenantProd: path.join(ICONS_DIR, 'qp-tenant-prod.svg'),
+  qpTenantTest: path.join(ICONS_DIR, 'qp-tenant-test.svg'),
 } as const;
 
 export type IconKey = keyof typeof Icons;

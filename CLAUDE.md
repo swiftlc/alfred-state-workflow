@@ -87,3 +87,14 @@ alfred_workflow_arg=<encoded_context> pnpm action
 ### 约束
 
 增加功能时，第一先考虑是否可以做成可配，方便feature快速配置集成，而不是针对某个name的feature做特别处理。
+
+## Multica 新建任务（`multica_new_issue`）
+
+`wf` → 「🥔 新建 Multica 任务」→ 输入标题 → 选指派人（小队在前、独立智能体在后）→ 创建并复制任务链接。
+
+- 服务层：`src/services/multicaService.ts`（工作区解析 / 指派人列表 / 建任务）
+- 认证：PAT（`mul_` 前缀），按序取 `MULTICA_TOKEN` 环境变量 → `data/multica.json` 的 `token` → Keychain `multica-token`
+  - 建 PAT：Multica Web → `<workspace>/settings` → Tokens
+  - 写文件：`echo '{"token":"mul_...","workspace":"<slug>"}' > data/multica.json`（`data/` 已 gitignore）
+- 指派：`squad:<id>` / `agent:<id>` / 空=不指派；派给小队时服务端唤醒队长 agent，与 Web「指派给小队」一致
+- 小队成员不单列：和移动端一致，队内 agent 收在小队下，避免刷屏
