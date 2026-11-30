@@ -25,6 +25,16 @@ export function envLabel(env?: string | null): string {
 
 export type QpKind = 'account' | 'tenant';
 
+/** 拼接副标题：丢掉空段，统一用「 · 」分隔 */
+function joinParts(parts: (string | null | undefined | false)[]): string {
+  return parts.filter((p): p is string => !!p).join(' · ');
+}
+
+/** 账号 ID 的展示片段（没有就不显示） */
+function accountIdText(accountId?: string | null): string | null {
+  return accountId ? `ID ${accountId}` : null;
+}
+
 interface ApiAccount {
   id: string;
   label: string;
@@ -59,6 +69,8 @@ export interface QpRowRef {
   system?: string;
   tenantId?: string | null;
   tenantName?: string | null;
+  /** 业务账号 ID（catx_account_role.account_id），可空 */
+  accountId?: string | null;
   note?: string;
   accountCount?: number;
 }
@@ -125,6 +137,7 @@ export async function listRows(): Promise<QpRowRef[]> {
         system: a.system,
         tenantId: a.tenantId,
         tenantName: a.tenantName ?? g.name,
+        accountId: a.accountId,
       });
     }
   }
@@ -185,7 +198,13 @@ export async function listOptions(kind: QpKind = 'account', env?: string): Promi
     return {
       name: row.username!,
       value: row.id!,
-      description: `${row.tenantName ?? ''} · ${envLabel(row.env)} · ${row.system ?? ''}`,
+      // description 同时是搜索目标：账号 ID 放这里，直接输 ID 就能搜到
+      description: joinParts([
+        row.tenantName,
+        envLabel(row.env),
+        accountIdText(row.accountId),
+        row.system,
+      ]),
       icon,
       kind: row.kind,
       id: row.id,
@@ -194,6 +213,7 @@ export async function listOptions(kind: QpKind = 'account', env?: string): Promi
       system: row.system,
       tenantId: row.tenantId,
       tenantName: row.tenantName,
+      accountId: row.accountId ?? null,
     } as DictItem;
   });
 }
@@ -208,6 +228,7 @@ function rowRefOf(pick: DictItem | undefined): QpRowRef {
     system: pick?.system as string | undefined,
     tenantId: pick?.tenantId as string | null | undefined,
     tenantName: pick?.tenantName as string | null | undefined,
+    accountId: pick?.accountId as string | null | undefined,
     accountCount: pick?.accountCount as number | undefined,
     note: pick?.note as string | undefined,
   };
@@ -233,7 +254,13 @@ export function buildMenu(pick: DictItem | undefined): MenuSpec {
     };
   }
 
-  const subject = `${row.username ?? ''} · ${row.tenantName ?? ''} · ${envLabel(row.env)} · ${row.system ?? ''}`;
+  const subject = joinParts([
+    row.username,
+    row.tenantName,
+    envLabel(row.env),
+    accountIdText(row.accountId),
+    row.system,
+  ]);
   return {
     title: row.username ?? '',
     subtitle: subject,
@@ -241,6 +268,7 @@ export function buildMenu(pick: DictItem | undefined): MenuSpec {
     items: [
       {title: '复制密码', subtitle: subject, action: 'qp_run', payload: {op: 'copy_password', row}},
       {title: '复制账号', subtitle: subject, action: 'qp_run', payload: {op: 'copy_username', row}},
+      {title: '复制账号 ID', subtitle: `${subject} · 只复制 ID 数字`, action: 'qp_run', payload: {op: 'copy_account_id', row}},
       {title: '复制账号/密码', subtitle: `${subject} · 斜杠分隔`, action: 'qp_run', payload: {op: 'copy_both', row}},
       {title: '复制完整信息（JSON）', subtitle: `${subject} · 含租户字段`, action: 'qp_run', payload: {op: 'copy_json', row}},
       {title: '连填账号+密码', subtitle: `${subject} · 账号 → Tab → 密码`, action: 'qp_run', payload: {op: 'fill_both', row}},

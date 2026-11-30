@@ -89,6 +89,16 @@ const qpRunHandler: ActionHandler = async (context) => {
         copyToClipboard(String(row.username ?? ''));
         sendNotification(`已复制账号 · ${label}`, 'QuickPass');
         return;
+      case 'copy_account_id': {
+        const accountId = String(row.accountId ?? '');
+        if (!accountId) {
+          sendNotification(`这个账号没有账号 ID · ${label}`, 'QuickPass');
+          return;
+        }
+        copyToClipboard(accountId);
+        sendNotification(`已复制账号 ID · ${label}`, 'QuickPass');
+        return;
+      }
       case 'copy_both': {
         const pwd = await qpService.getPassword(String(row.id ?? ''));
         if (!pwd) {
