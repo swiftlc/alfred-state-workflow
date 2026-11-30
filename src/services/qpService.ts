@@ -35,6 +35,17 @@ function accountIdText(accountId?: string | null): string | null {
   return accountId ? `ID ${accountId}` : null;
 }
 
+/**
+ * 租户的展示片段：名称后面跟编号（控制台就是名称 + ID 两行，这里压成一段）
+ * 未登记 / 只有编号时退回「租户 <id>」，避免出现「租户 1000108 1000108」这种重复。
+ */
+function tenantText(name?: string | null, tenantId?: string | null): string | null {
+  const id = tenantId ?? '';
+  if (name && name !== `租户 ${id}`) return id ? `${name} ${id}` : name;
+  if (id) return `租户 ${id}`;
+  return name || null;
+}
+
 interface ApiAccount {
   id: string;
   label: string;
@@ -200,7 +211,7 @@ export async function listOptions(kind: QpKind = 'account', env?: string): Promi
       value: row.id!,
       // description 同时是搜索目标：账号 ID 放这里，直接输 ID 就能搜到
       description: joinParts([
-        row.tenantName,
+        tenantText(row.tenantName, row.tenantId),
         envLabel(row.env),
         accountIdText(row.accountId),
         row.system,
@@ -256,7 +267,7 @@ export function buildMenu(pick: DictItem | undefined): MenuSpec {
 
   const subject = joinParts([
     row.username,
-    row.tenantName,
+    tenantText(row.tenantName, row.tenantId),
     envLabel(row.env),
     accountIdText(row.accountId),
     row.system,
