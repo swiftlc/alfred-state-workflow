@@ -205,6 +205,8 @@ const builtInFeatures: Feature[] = [
     action: 'qp_run',
     icon: icon('qp'),
     recordHistory: false,
+    // 列表副标题只留租户/环境/账号 ID，不再顶个「QuickPass - 」前缀占地方
+    hideFeatureName: true,
     requiredInputs: [
       {
         key: 'qp_bucket',

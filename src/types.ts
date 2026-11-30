@@ -214,6 +214,11 @@ export interface Feature {
   condition?: (data: ContextData) => boolean;
   /** 是否记录到历史，默认 true */
   recordHistory?: boolean;
+  /**
+   * 为 true 时，requiredInputs 的候选列表副标题不再加「功能名 - 」前缀，
+   * 把有限的一行留给真正要看的字段（qp 这类列表靠标题已能认出属于哪个功能）。
+   */
+  hideFeatureName?: boolean;
   /** 多步骤输入参数定义 */
   requiredInputs?: RequiredInput[];
   /** 满足条件时跳过全部 requiredInputs，直接执行 actionHandler（上下文直通场景） */

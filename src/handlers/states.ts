@@ -986,6 +986,13 @@ export default function registerStates(app: Workflow): void {
       return [wf.createRerunItem('错误', '找不到需要输入的配置项', DEFAULT_STATE)];
     }
 
+    // 列表副标题默认「功能名 - 内容」；feature.hideFeatureName 为真时只留内容，
+    // 把有限的一行让给真正要看的字段（如 qp 的租户/环境/账号 ID）
+    const withFeatureName = (name: string, text: string): string =>
+      feature.hideFeatureName ? text : `${name} - ${text}`;
+    const bracketFeatureName = (name: string, text: string): string =>
+      feature.hideFeatureName ? text : `[${name}] - ${text}`;
+
     // 跳过满足 skipIf 条件的步骤；autoValue 有值时同样跳过并把值注入 data
     let currentInput = feature.requiredInputs[inputIndex]!;
     for (;;) {
@@ -1093,14 +1100,14 @@ export default function registerStates(app: Workflow): void {
             if (isEffectivelyLastInput(newData) && currentInput.nextState) {
               // 选中末项后先开一层菜单，不直接执行
               items.push(
-                wf.createRerunItem(title, `${featureName} - ${subtitle}`, currentInput.nextState, {
+                wf.createRerunItem(title, withFeatureName(featureName, subtitle), currentInput.nextState, {
                   data: newData,
                   pendingAction,
                 }, {}, optIconPath)
               );
             } else if (isEffectivelyLastInput(newData)) {
               items.push(
-                wf.createItem(title, `[${featureName}] - ${subtitle}`, feature.action, {
+                wf.createItem(title, bracketFeatureName(featureName, subtitle), feature.action, {
                   data: newData,
                   historyTitle: `${featureName}`,
                   historySubtitle: featureDescription,
@@ -1111,7 +1118,7 @@ export default function registerStates(app: Workflow): void {
               items.push(
                 wf.createRerunItem(
                   title,
-                  `${featureName} - ${subtitle}`,
+                  withFeatureName(featureName, subtitle),
                   STATE_INPUT,
                   { data: newData, pendingAction, inputIndex: inputIndex + 1 },
                   {},
@@ -1169,14 +1176,14 @@ export default function registerStates(app: Workflow): void {
               if (isEffectivelyLastInput(newData) && currentInput.nextState) {
                 // 选中末项后先开一层菜单，不直接执行
                 items.push(
-                  wf.createRerunItem(title, `${featureName} - ${subtitle}`, currentInput.nextState, {
+                  wf.createRerunItem(title, withFeatureName(featureName, subtitle), currentInput.nextState, {
                     data: newData,
                     pendingAction,
                   }, {}, optIconPath)
                 );
               } else if (isEffectivelyLastInput(newData)) {
                 items.push(
-                  wf.createItem(title, `[${featureName}] - ${subtitle}`, feature.action, {
+                  wf.createItem(title, bracketFeatureName(featureName, subtitle), feature.action, {
                     data: newData,
                     historyTitle: `${featureName}`,
                     historySubtitle: featureDescription,
@@ -1187,7 +1194,7 @@ export default function registerStates(app: Workflow): void {
                 items.push(
                   wf.createRerunItem(
                     title,
-                    `${featureName} - ${subtitle}`,
+                    withFeatureName(featureName, subtitle),
                     STATE_INPUT,
                     { data: newData, pendingAction, inputIndex: inputIndex + 1 },
                     {},
